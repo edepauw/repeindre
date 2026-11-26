@@ -6,6 +6,7 @@ signal paint_changed
 signal room_state_changed(room_id: int)
 signal room_completed(room_id: int)
 signal wall_completed(room_id: int, wall_idx: int)
+signal wall_paid(room_id: int, wall_idx: int, value: float)
 signal floor_completed(f: int)
 signal mask_dirty(room_id: int, wall_idx: int)
 signal toast(text: String, kind: String)
@@ -167,8 +168,19 @@ func pay_mult() -> float:
 	return pow(1.12, level("tarif")) * pow(2.0, prestige)
 
 
-func pay_per_px() -> float:
-	return Balance.BASE_PAY_PER_CM2 * Balance.CM2_PER_PX * pay_mult()
+func wall_area_m2(id: int, wi: int) -> float:
+	return float(BuildingLayout.walls(id)[wi].paintable) * Balance.CM2_PER_PX / 10000.0
+
+
+func wall_value(id: int, wi: int) -> float:
+	return (Balance.PANEL_FIXED + wall_area_m2(id, wi) * Balance.PANEL_PER_M2) * pay_mult()
+
+
+func room_value(id: int) -> float:
+	var v := 0.0
+	for wi in BuildingLayout.walls(id).size():
+		v += wall_value(id, wi)
+	return v
 
 
 func paint_price() -> float:
@@ -529,8 +541,6 @@ func register_paint(id: int, wall_idx: int, px: int, by_player: bool, wall_color
 	if by_player:
 		paint = maxf(0.0, paint - px * liters_per_px())
 		paint_changed.emit()
-	if pay:
-		earn(px * pay_per_px())
 	var wd: Dictionary = BuildingLayout.walls(id)[wall_idx]
 	if not w.done and float(w.px) >= float(wd.paintable) * Balance.COMPLETE_THRESHOLD:
 		_complete_wall(id, wall_idx)
@@ -544,9 +554,11 @@ func _complete_wall(id: int, wall_idx: int) -> void:
 	var rest: int = int(wd.paintable) - int(w.px)
 	if rest > 0:
 		painted_px += rest
-		earn(rest * pay_per_px())
 		w.px = wd.paintable
 	w.done = true
+	var value := wall_value(id, wall_idx)
+	earn(value)
+	wall_paid.emit(id, wall_idx, value)
 	if int(w.color) < 0:
 		w.color = current_color
 	var full_data: PackedByteArray = w.data
@@ -591,7 +603,7 @@ func _complete_room(id: int) -> void:
 	d["colors"] = cols
 	d.walls = []
 	rooms_done += 1
-	var bonus := BuildingLayout.room_total_px(id) * pay_per_px() * Balance.ROOM_BONUS_RATIO
+	var bonus := room_value(id) * Balance.ROOM_BONUS_RATIO
 	earn(bonus)
 	room_completed.emit(id)
 	room_state_changed.emit(id)
@@ -602,8 +614,8 @@ func _complete_room(id: int) -> void:
 		floors_done += 1
 		var fb := 0.0
 		for i in Balance.ROOMS_PER_FLOOR:
-			fb += BuildingLayout.room_total_px(BuildingLayout.room_id(f, i))
-		fb *= pay_per_px() * Balance.FLOOR_BONUS_RATIO
+			fb += room_value(BuildingLayout.room_id(f, i))
+		fb *= Balance.FLOOR_BONUS_RATIO
 		earn(fb)
 		floor_completed.emit(f)
 		toast.emit("Étage %d terminé ! Prime d'étage : %s" % [f, fmt_money(fb)], "big")

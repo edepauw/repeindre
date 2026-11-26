@@ -352,7 +352,7 @@ func _build_safe() -> void:
 			Game.stats_changed.emit()
 			Game.toast.emit("Le coffre contenait 2 clés !", "big")
 		else:
-			var v := BuildingLayout.room_total_px(id) * Game.pay_per_px() * 0.4 + 60.0
+			var v := Game.room_value(id) * 0.4 + 60.0
 			Game.earn(v)
 			Game.toast.emit("Le coffre contenait %s !" % Game.fmt_money(v), "big")
 		Sfx.play("cash")

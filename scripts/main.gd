@@ -236,10 +236,22 @@ func _run_smoke() -> void:
 	r0._door_use()
 	_check(Game.room_state(0) == 1, "porte ouverte avec clé")
 	var m0 := Game.money
-	var wd: Dictionary = r0.walls_def[2]
-	for k in 60:
-		r0.paint_disc(2, 0.2 + k * 0.03, 1.0, 0.05, Game.max_paintable_px(), false)
-	_check(Game.money > m0 and Game.painted_px > 0, "peindre rapporte (%d px)" % Game.painted_px)
+	var small := 0
+	for i in r0.walls_def.size():
+		if r0.walls_def[i].w < r0.walls_def[small].w:
+			small = i
+	var wd: Dictionary = r0.walls_def[small]
+	for k in 30:
+		r0.paint_disc(small, 0.2, 1.0, 0.05, Game.max_paintable_px(), false)
+	_check(Game.money == m0, "pan à moitié peint : pas encore payé")
+	var u := 0.0
+	while u <= wd.w + 0.05:
+		var v := 0.0
+		while v <= wd.h + 0.05:
+			r0.paint_disc(small, u, v, 0.12, Game.max_paintable_px(), false)
+			v += 0.1
+		u += 0.1
+	_check(Game.walls_done == 1 and Game.money > m0, "pan terminé payé %s (%s m²)" % [Game.fmt_money(Game.money - m0), Game.fmt_num(Game.wall_area_m2(0, small), 2)])
 	Game.earn(5000000.0)
 	Game.buy_upgrade("vitesse")
 	Game.buy_tool(1)
@@ -376,7 +388,6 @@ func _run_shot() -> void:
 			Game.tool_levels[2] = 3
 			Game.transport_level = 2
 			Game.paint = 7.4
-			Game.height_level = 1
 			Game.colors_owned[2] = true
 			Game.colors_owned[3] = true
 			Game.current_color = 3

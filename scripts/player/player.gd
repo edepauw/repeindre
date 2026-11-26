@@ -20,6 +20,8 @@ var pitch := 0.0
 var yaw := 0.0
 var focus: Interactable
 var aim_state := "none"
+var aim_room := -1
+var aim_wall := -1
 var brush_screen_radius := 0.0
 var brush_key := Vector2i(-1, -1)
 var brush_uv := Vector2.ZERO
@@ -265,10 +267,12 @@ func focus_prompt() -> String:
 
 func _update_paint(delta: float, active: bool) -> void:
 	aim_state = "none"
+	aim_room = -1
+	aim_wall = -1
 	brush_screen_radius = 0.0
 	painting = false
 	var t := Game.tool_data()
-	var hit := _ray(float(t.range) + 0.4, 1, false)
+	var hit := _ray(maxf(float(t.range) + 0.4, 8.0), 1, false)
 	if hit.is_empty():
 		_stop_paint()
 		return
@@ -279,6 +283,8 @@ func _update_paint(delta: float, active: bool) -> void:
 	var dist := cam.global_position.distance_to(hit.position)
 	var rid: int = col.get_meta("room")
 	var wi: int = col.get_meta("wall")
+	aim_room = rid
+	aim_wall = wi
 	var room: PaintRoom = world.get_room(rid) if world else null
 	if room == null:
 		_stop_paint()
@@ -306,7 +312,7 @@ func _update_paint(delta: float, active: bool) -> void:
 		aim_state = "high"
 		if active and Input.is_action_pressed("paint") and _high_cd <= 0.0:
 			_high_cd = 2.5
-			paint_hint.emit("Trop haut ! Il te faut un escabeau (droguerie).")
+			paint_hint.emit("Trop haut ! Il te faut une grande échelle, un échafaudage ou une perche (droguerie).")
 			Sfx.play("deny", 1.0, -8.0)
 		_stop_paint()
 		return

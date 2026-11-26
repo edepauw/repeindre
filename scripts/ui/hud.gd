@@ -51,6 +51,7 @@ func _ready() -> void:
 	_build()
 	Game.toast.connect(add_toast)
 	Game.say.connect(say)
+	Game.wall_paid.connect(_on_wall_paid)
 	shown_money = Game.money
 	shown_px = Game.painted_px
 
@@ -283,6 +284,20 @@ func _process(delta: float) -> void:
 	crosshair.queue_redraw()
 
 
+func _on_wall_paid(_rid: int, _wi: int, value: float) -> void:
+	Sfx.play("coin", randf_range(0.95, 1.08), -2.0)
+	var l := UiTheme.shadowed(UiTheme.label("+%s" % Game.fmt_money(value), 34, UiTheme.GOLD, true), 4)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size = Vector2(300, 50)
+	l.position = Vector2(size.x * 0.5 - 150.0 + randf_range(-40, 40), size.y * 0.5 - 90.0)
+	add_child(l)
+	var tw := l.create_tween().set_parallel(true)
+	tw.tween_property(l, "position:y", l.position.y - 110.0, 1.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "modulate:a", 0.0, 1.3).set_delay(0.5)
+	tw.chain().tween_callback(l.queue_free)
+
+
 func show_hint(text: String) -> void:
 	hint_lbl.text = text
 	_hint_time = 2.5
@@ -309,6 +324,20 @@ func _draw_crosshair() -> void:
 		r = minf(r, 400.0)
 		crosshair.draw_arc(c, r, 0, TAU, 48, Color(0, 0, 0, 0.35), 4.0, true)
 		crosshair.draw_arc(c, r, 0, TAU, 48, col, 2.0, true)
+	if player.aim_room >= 0 and player.aim_wall >= 0 and Game.room_state(player.aim_room) != 0:
+		var rid := player.aim_room
+		var wi := player.aim_wall
+		var info := ""
+		if Game.room_state(rid) == 2 or (Game.rooms.has(rid) and Game.rooms[rid].walls.size() > wi and Game.rooms[rid].walls[wi].done):
+			info = "Pan terminé"
+		else:
+			var wd: Dictionary = BuildingLayout.walls(rid)[wi]
+			var pct := 0
+			if Game.rooms.has(rid) and Game.rooms[rid].walls.size() > wi:
+				pct = int(floor(float(Game.rooms[rid].walls[wi].px) / float(maxi(int(wd.paintable), 1)) * 100.0))
+			info = "%s m²  ·  %s  ·  %d %%" % [Game.fmt_num(Game.wall_area_m2(rid, wi), 1), Game.fmt_money(Game.wall_value(rid, wi)), pct]
+		crosshair.draw_string(UiTheme.display_font(), c + Vector2(-160, 64), info, HORIZONTAL_ALIGNMENT_CENTER, 320, 20, Color(0, 0, 0, 0.55))
+		crosshair.draw_string(UiTheme.display_font(), c + Vector2(-161, 62), info, HORIZONTAL_ALIGNMENT_CENTER, 320, 20, UiTheme.GOLD if info != "Pan terminé" else UiTheme.GOOD)
 	if player.aim_state == "high":
 		crosshair.draw_string(UiTheme.body_font(), c + Vector2(-60, -24), "trop haut", HORIZONTAL_ALIGNMENT_CENTER, 120, 16, col)
 	elif player.aim_state == "far":
@@ -328,8 +357,8 @@ func objective() -> String:
 		if Game.rooms_opened == 0:
 			return "Prends l'ascenseur jusqu'au 1er étage et ouvre une porte avec ta clé."
 		return "Vise un mur et maintiens le clic gauche pour peindre."
-	if Game.walls_done == 0 and Game.height_level == 0 and Game.painted_px * Balance.CM2_PER_PX > 30000.0:
-		return "Le haut des murs est trop haut : achète un escabeau à la droguerie."
+	if Game.walls_done == 0:
+		return "Chaque pan de mur terminé est payé. Commence par les petits : retours, recoins, poteaux."
 	if Game.rooms_done == 0:
 		return "Termine ta première pièce : les 4 murs doivent être peints."
 	if Game.floors_unlocked < 2 and Game.floor_done_count(1) >= 2:

@@ -251,7 +251,7 @@ func _build_concierge() -> void:
 	_upgrade_row("porteur", "Commande automatique sous 15 % de stock")
 
 	_section("Immeuble")
-	_upgrade_row("tarif", "×%s → ×%s par cm²" % [Game.fmt_num(pow(1.12, Game.level("tarif")), 2), Game.fmt_num(pow(1.12, Game.level("tarif") + 1), 2)])
+	_upgrade_row("tarif", "×%s → ×%s par pan de mur" % [Game.fmt_num(pow(1.12, Game.level("tarif")), 2), Game.fmt_num(pow(1.12, Game.level("tarif") + 1), 2)])
 	_upgrade_row("ascenseur", "Trajet plus court")
 	_upgrade_row("monte_charge","Livraison en %d s" % int(Game.order_delay()) if Game.level("monte_charge") > 0 else "Un terminal de commande à chaque étage")
 

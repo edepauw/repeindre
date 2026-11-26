@@ -10,12 +10,13 @@ const FLOOR_SPACING := 4.0
 const PX_CM := 2.0
 const CM2_PER_PX := 4.0
 const CM2_PER_LITER := 100000.0
-const BASE_PAY_PER_CM2 := 0.0025
+const PANEL_FIXED := 6.0
+const PANEL_PER_M2 := 24.0
 const PAINT_PRICE_PER_LITER := 20.0
 const COMPLETE_THRESHOLD := 0.97
 const START_MONEY := 60.0
 const START_PAINT := 0.0
-const ROOM_BONUS_RATIO := 0.15
+const ROOM_BONUS_RATIO := 0.25
 const FLOOR_BONUS_RATIO := 0.4
 const ORDER_FEE := 0.15
 
@@ -44,8 +45,7 @@ const TOOLS := [
 ]
 
 const HEIGHTS := [
-	{"name": "Bras tendu", "h": 1.95, "price": 0.0},
-	{"name": "Escabeau", "h": 2.65, "price": 45.0},
+	{"name": "Escabeau", "h": 2.65, "price": 0.0},
 	{"name": "Grande échelle", "h": 3.05, "price": 3500.0},
 	{"name": "Échafaudage roulant", "h": 3.6, "price": 45000.0},
 ]
@@ -64,7 +64,7 @@ const UPGRADES := {
 	"vitesse": {"shop": "peinture", "name": "Poignet rapide", "desc": "Ton outil suit ta main plus vite.", "max": 15, "base": 25.0, "growth": 1.52},
 	"rendement": {"shop": "peinture", "name": "Peinture concentrée", "desc": "Plus de cm² par litre.", "max": 12, "base": 70.0, "growth": 1.62},
 	"remise": {"shop": "peinture", "name": "Carte de fidélité", "desc": "Le litre te coûte moins cher.", "max": 8, "base": 220.0, "growth": 1.95},
-	"tarif": {"shop": "concierge", "name": "Négocier le tarif", "desc": "Chaque cm² te rapporte plus.", "max": 20, "base": 110.0, "growth": 1.6},
+	"tarif": {"shop": "concierge", "name": "Négocier le tarif", "desc": "Chaque pan de mur te rapporte plus.", "max": 20, "base": 110.0, "growth": 1.6},
 	"ascenseur": {"shop": "concierge", "name": "Graisser l'ascenseur", "desc": "L'ascenseur monte plus vite.", "max": 8, "base": 260.0, "growth": 1.85},
 	"monte_charge": {"shop": "concierge", "name": "Monte-charge", "desc": "Commande ta peinture depuis l'étage. Chaque niveau l'accélère.", "max": 6, "base": 900.0, "growth": 2.3},
 	"porteur": {"shop": "concierge", "name": "Apprenti porteur", "desc": "Recommande la peinture tout seul quand ton stock est bas.", "max": 1, "base": 22000.0, "growth": 1.0, "requires": "monte_charge"},
