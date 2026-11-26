@@ -340,11 +340,11 @@ func _run_shot() -> void:
 			Game.say.emit("Le concierge", "Ah ! Vous êtes le peintre. Enfin.")
 			world.city.concierge.call("talk", 3.0)
 			await _wait(120)
-		"room", "shop", "elevator", "high":
+		"room", "shop", "elevator", "high", "brush":
 			Game.money = 4200.0
 			Game.keys = 3
 			Game.tools_owned[1] = true
-			Game.current_tool = 1
+			Game.current_tool = 0 if _shot == "brush" else 1
 			Game.tool_levels[1] = 3
 			Game.transport_level = 2
 			Game.paint = 7.4

@@ -105,30 +105,35 @@ func _build_tools() -> void:
 		tip_mats.append(tip)
 		match i:
 			0:
-				var ax := Vector3(0, 0.34, -0.94)
-				var rot := Vector3(-1.22, 0, 0)
-				var hc := Vector3(0, -0.08, 0.08)
-				Geo.cyl(t, 0.014, 0.26, hc, wood, rot, 0.011)
-				Geo.box(t, Vector3(0.05, 0.016, 0.05), hc + ax * 0.155, Geo.std(Color(0.8, 0.8, 0.82), 0.25, 1.0), false, rot)
-				Geo.box(t, Vector3(0.048, 0.014, 0.07), hc + ax * 0.21, tip, false, rot)
+				var brush := _model(t, "res://models/pinceau.glb", tip)
+				brush.position = Vector3(-0.02, -0.02, 0.12)
+				brush.rotation = Vector3(-1.05, 0.3, 0.15)
+				brush.scale = Vector3.ONE * 1.6
 			1, 2, 3:
-				var wids := [0.14, 0.26, 0.24]
-				var hls := [0.2, 0.26, 0.8]
-				var wid: float = wids[i - 1]
-				var hl: float = hls[i - 1]
-				var rz := -0.24
-				var arm_x := wid * 0.5 + 0.02
-				Geo.cyl(t, 0.042, wid, Vector3(0, 0.06, rz), tip, Vector3(0, 0, PI * 0.5))
-				Geo.box(t, Vector3(0.012, 0.13, 0.012), Vector3(arm_x, 0.0, rz), metal)
-				Geo.box(t, Vector3(arm_x, 0.012, 0.012), Vector3(arm_x * 0.5, -0.065, rz), metal)
-				Geo.box(t, Vector3(0.012, 0.012, 0.12), Vector3(0, -0.065, rz + 0.06), metal)
-				Geo.cyl(t, 0.019, hl, Vector3(0, -0.065 - hl * 0.3, rz + 0.12 + hl * 0.4), plastic if i < 3 else metal, Vector3(-0.95, 0, 0))
+				var files := ["res://models/petit_rouleau.glb", "res://models/grand_rouleau.glb", "res://models/perche.glb"]
+				var roller := _model(t, files[i - 1], tip)
+				roller.position = Vector3(0, 0.06, -0.24)
+				roller.rotation = Vector3(0.1, 0.0, 0.0)
+				roller.scale = Vector3.ONE * 1.25
 			4:
 				Geo.box(t, Vector3(0.06, 0.12, 0.2), Vector3(0, 0, 0), Geo.std(Color(0.25, 0.25, 0.28), 0.5, 0.4))
 				Geo.box(t, Vector3(0.04, 0.12, 0.05), Vector3(0, -0.1, 0.06), plastic, false, Vector3(0.3, 0, 0))
 				Geo.cyl(t, 0.012, 0.18, Vector3(0, 0.02, -0.18), metal, Vector3(PI * 0.5, 0, 0))
 				Geo.cyl(t, 0.05, 0.1, Vector3(0, 0.1, -0.02), tip)
 		tools_nodes.append(t)
+
+
+func _model(parent: Node3D, path: String, paint_mat: Material) -> Node3D:
+	var scene: PackedScene = load(path)
+	var inst := scene.instantiate() as Node3D
+	parent.add_child(inst)
+	for mi: MeshInstance3D in inst.find_children("*", "MeshInstance3D", true, false):
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for s in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(s)
+			if m and m.resource_name == "Paint":
+				mi.set_surface_override_material(s, paint_mat)
+	return inst
 
 
 func _refresh_tool() -> void:

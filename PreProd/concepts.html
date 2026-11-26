@@ -1,0 +1,253 @@
+<title>Trois couches de peinture</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Layout : fiche concept unique, deux key arts en tête, sections en grille deux colonnes qui passent à une sur mobile */
+:root{
+  --bg:#eef0ec; --paper:#fbfcf9; --ink:#1d2320; --muted:#5d6862; --line:#d3d9d3;
+  --accent:#e4572e; --chip:#e3e8e2; --ok:#2f8f5b; --open:#b7791f;
+  --display:"Bricolage Grotesque", "Arial Black", system-ui, sans-serif;
+  --body:"Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151917;--paper:#1d2320;--ink:#e9eee9;--muted:#9aa59f;--line:#313a35;--accent:#ff7a52;--chip:#28302c;--ok:#5cc98a;--open:#e0a84a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#151917;--paper:#1d2320;--ink:#e9eee9;--muted:#9aa59f;--line:#313a35;--accent:#ff7a52;--chip:#28302c;--ok:#5cc98a;--open:#e0a84a;color-scheme:dark}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--body);font-size:16px;line-height:1.55;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+.wrap{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+header{display:flex;flex-direction:column;gap:12px}
+.eyebrow{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(34px,6vw,60px);line-height:1.02;margin:0;text-wrap:balance}
+h1 em{font-style:normal;color:var(--accent)}
+.lede{max-width:62ch;color:var(--muted);margin:0;font-size:18px}
+.arts{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.arts figure{margin:0;display:flex;flex-direction:column;gap:6px;min-width:0}
+.arts figcaption{font-size:14px;color:var(--muted)}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;max-width:100%;border-radius:12px;border:1px solid var(--line)}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:26px clamp(18px,4vw,36px);display:flex;flex-direction:column;gap:16px}
+h2{font-family:var(--display);font-weight:800;font-size:clamp(24px,3.6vw,32px);margin:0;line-height:1.1}
+h3{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin:0 0 6px}
+p{margin:0}
+ul,ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px 36px}
+.grid>*{min-width:0}
+.loop{list-style:none;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:10px;counter-reset:s}
+.loop li{counter-increment:s;background:var(--chip);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:2px}
+.loop li::before{content:counter(s);font-family:var(--display);font-weight:800;color:var(--accent);font-size:22px;line-height:1}
+.loop b{font-size:15px}
+.loop span{font-size:14px;color:var(--muted)}
+.hud{display:flex;flex-wrap:wrap;gap:10px}
+.hud div{background:var(--ink);color:var(--paper);border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;min-width:0}
+.hud small{font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+.hud strong{font-family:var(--display);font-size:22px;font-variant-numeric:tabular-nums}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tools{list-style:none;padding:0;counter-reset:t}
+.tools li{counter-increment:t;display:flex;gap:10px}
+.tools li::before{content:counter(t);font-family:var(--display);font-weight:800;color:var(--accent);min-width:1.2em}
+.status{display:grid;grid-template-columns:1fr 1fr;gap:22px 36px}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;color:#fff;margin-right:6px}
+.pill.ok{background:var(--ok)}.pill.open{background:var(--open)}
+.titles{display:flex;flex-wrap:wrap;gap:8px}
+.titles span{font-family:var(--display);font-weight:800;font-size:18px;background:var(--chip);padding:6px 12px;border-radius:8px}
+@media (max-width:760px){.grid,.status,.arts{grid-template-columns:1fr}.loop{grid-template-columns:1fr 1fr}}
+</style>
+
+<div class="wrap">
+<header>
+  <span class="eyebrow">Pré-production · Concept retenu · version 2 · Godot 4.7</span>
+  <h1>Un vieil immeuble vide, <em>240 millions de cm²</em> à repeindre</h1>
+  <p class="lede">Titre à trouver. Tu rachètes la rénovation d'un vieil immeuble de 100 étages, vide depuis des années. Un pinceau, un pot de peinture, et un compteur de surface qui défile.</p>
+</header>
+
+<div class="arts">
+  <figure><canvas id="art1" width="1600" height="900" aria-label="Key art : façade d'un vieil immeuble vue de la rue au crépuscule, quelques fenêtres repeintes et éclairées, le magasin de peinture et la loge du concierge au rez-de-chaussée"></canvas><figcaption>Dehors : la façade montre l'avancée, les deux magasins au pied de l'immeuble.</figcaption></figure>
+  <figure><canvas id="art2" width="1600" height="900" aria-label="Key art : vue à la première personne dans une pièce jaunie, un rouleau peint une bande blanche, les compteurs de murs et de cm² en haut de l'écran"></canvas><figcaption>Dedans : à la première personne, le rouleau et les compteurs.</figcaption></figure>
+</div>
+
+<section class="card">
+  <h2>La boucle</h2>
+  <ol class="loop">
+    <li><b>Acheter</b><span>la peinture au litre, au magasin d'en face</span></li>
+    <li><b>Monter</b><span>les pots à l'étage, escalier puis ascenseur</span></li>
+    <li><b>Ouvrir</b><span>la porte d'une pièce avec une clé</span></li>
+    <li><b>Peindre</b><span>un seul passage suffit, payé au cm²</span></li>
+    <li><b>Améliorer</b><span>outils, transport, équipe, et monter plus haut</span></li>
+  </ol>
+  <p>Plus on monte, plus l'aller-retour pour la peinture est long : c'est ce qui rend les améliorations de transport désirables.</p>
+</section>
+
+<section class="card">
+  <h2>Les compteurs, toujours visibles</h2>
+  <div class="hud">
+    <div><small>Surface peinte</small><strong>2 418 337 / 240 000 000 cm²</strong></div>
+    <div><small>Murs</small><strong>37 / 1 600</strong></div>
+    <div><small>Pièces</small><strong>9 / 400</strong></div>
+    <div><small>Étages ouverts</small><strong>3 / 100</strong></div>
+    <div><small>Peinture</small><strong>0,6 L</strong></div>
+  </div>
+  <p>Le compteur de cm² défile en temps réel pendant qu'on peint. C'est le chiffre absurde qu'on filme, et c'est aussi celui qui paie.</p>
+</section>
+
+<section class="card">
+  <h2>Les deux magasins</h2>
+  <div class="grid">
+    <div>
+      <h3>Le magasin de peinture · rue d'en face</h3>
+      <ul>
+        <li>La peinture, au litre, moins chère en gros</li>
+        <li>Les outils, du pinceau à la bombe de peinture</li>
+        <li>Les améliorations d'outil : largeur, vitesse, seau, rendement</li>
+        <li>Le transport : diable, chariot</li>
+        <li>Les couleurs de peinture</li>
+        <li>La livraison : dans le hall, puis directement à l'étage</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Le concierge · loge du rez-de-chaussée</h3>
+      <ul>
+        <li>Les clés des portes, une par pièce</li>
+        <li>Les jetons d'ascenseur pour ouvrir les étages, de plus en plus chers</li>
+        <li>La réparation du monte-charge</li>
+        <li>Les réserves de peinture par étage</li>
+        <li>L'embauche des apprentis peintres et porteurs</li>
+        <li>Le tarif au cm², qu'on négocie à la hausse</li>
+      </ul>
+      <p style="margin-top:8px">Le concierge est le seul personnage : il connaît l'immeuble, commente tes progrès et lâche des indices.</p>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>La progression : beaucoup de petits achats</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Caractéristique</th><th>Début</th><th>Fin</th><th>Où</th></tr></thead>
+    <tbody>
+      <tr><td>Largeur de l'outil</td><td>3 cm</td><td>60 cm</td><td>Magasin</td></tr>
+      <tr><td>Seau (peinture avant recharge)</td><td>1 L</td><td>50 L</td><td>Magasin</td></tr>
+      <tr><td>Rendement (cm² par litre)</td><td>×1</td><td>×5</td><td>Magasin</td></tr>
+      <tr><td>Vitesse de peinture</td><td>lente</td><td>rapide</td><td>Magasin</td></tr>
+      <tr><td>Recharge au seau</td><td>3 s</td><td>instantanée</td><td>Magasin</td></tr>
+      <tr><td>Portée en hauteur</td><td>bras tendu</td><td>plafond</td><td>Magasin</td></tr>
+      <tr><td>Transport</td><td>1 pot à la main</td><td>monte-charge et réserve par étage</td><td>Les deux</td></tr>
+      <tr><td>Gain par cm²</td><td>×1</td><td>×10</td><td>Concierge</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid">
+    <div>
+      <h3>Les outils</h3>
+      <ol class="tools">
+        <li>Pinceau</li><li>Petit rouleau</li><li>Grand rouleau</li><li>Rouleau sur perche : plafonds et hauts de murs</li><li>Pistolet à peinture : on peint à distance</li><li>Apprentis : chacun peint une pièce seul</li><li>Bombe de peinture : la pièce entière d'un coup</li>
+      </ol>
+      <p style="margin-top:8px">Chaque nouvel outil repart petit et s'améliore avec les mêmes caractéristiques.</p>
+    </div>
+    <div>
+      <h3>Le rythme visé</h3>
+      <ul>
+        <li><b>Début :</b> tout à la main, un achat toutes les une à deux minutes.</li>
+        <li><b>Milieu :</b> chariot et ascenseur, on prépare son stock avant chaque étage.</li>
+        <li><b>Fin :</b> livreurs, porteurs, apprentis et bombes. On dirige le chantier, et on peint soi-même les pièces qu'on préfère.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Les surprises dans les pièces</h2>
+  <p>Une pièce sur trois ou quatre. Rien n'est caché dans les murs : tout vient de ce que les habitants ont laissé.</p>
+  <ul>
+    <li>Un chat resté là, qui se frotte contre la peinture fraîche.</li>
+    <li>Un piano trop lourd : il faut peindre derrière en se contorsionnant.</li>
+    <li>Un coffre-fort ouvert : de l'argent ou une clé.</li>
+    <li>Un tableau moche qui se revend une fortune au concierge.</li>
+    <li>Une pièce sans électricité : on peint à la lampe torche.</li>
+    <li>Une fenêtre restée ouverte et des pigeons installés.</li>
+  </ul>
+</section>
+
+<section class="card">
+  <h2>Où on en est</h2>
+  <div class="status">
+    <div>
+      <h3>Décidé</h3>
+      <ul>
+        <li><span class="pill ok">ok</span>Vieil immeuble vide, aucune réparation à faire</li>
+        <li><span class="pill ok">ok</span>Un seul passage suffit</li>
+        <li><span class="pill ok">ok</span>Outils réalistes, bombe de peinture en fin de jeu</li>
+        <li><span class="pill ok">ok</span>Progression fine, payée au cm²</li>
+        <li><span class="pill ok">ok</span>Aller chercher la peinture</li>
+        <li><span class="pill ok">ok</span>Deux magasins : peinture et concierge</li>
+        <li><span class="pill ok">ok</span>Portes à clé, étages payants</li>
+        <li><span class="pill ok">ok</span>Pas de maison de poupée</li>
+      </ul>
+    </div>
+    <div>
+      <h3>À trancher</h3>
+      <ul>
+        <li><span class="pill open">vue</span>Première personne, avec le tableau de l'ascenseur comme carte des étages (proposé)</li>
+        <li><span class="pill open">mystère</span>« Tout le monde est parti le même jour » : horloges arrêtées à la même heure, café encore dans les tasses. Réponse drôle au dernier étage (proposé)</li>
+        <li><span class="pill open">ville</span>La ville qui se colore autour : bonus de fin ou rien</li>
+        <li><span class="pill open">titre</span>Pistes ci-dessous</li>
+      </ul>
+      <div class="titles" style="margin-top:10px"><span>Peinture Fraîche</span><span>240 Millions de cm²</span><span>Mur par Mur</span><span>Rouleau Compresseur</span><span>Deuxième Couche</span></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<script>
+function rnd(seed){let s=seed;return()=>{s=(s*16807)%2147483647;return(s-1)/2147483646}}
+function label(c,t,x,y,size){c.save();c.font="800 "+size+"px 'Bricolage Grotesque', 'Arial Black', sans-serif";c.fillStyle="#fff";c.shadowColor="rgba(0,0,0,.5)";c.shadowBlur=18;c.fillText(t,x,y);c.restore()}
+
+function art1(){const c=document.getElementById("art1").getContext("2d"),W=1600,H=900,r=rnd(11);
+  let g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,"#26304f");g.addColorStop(.6,"#a2607a");g.addColorStop(1,"#f3b27a");c.fillStyle=g;c.fillRect(0,0,W,H);
+  c.fillStyle="#3a3340";c.fillRect(0,560,260,340);c.fillRect(1340,600,260,300);
+  const bx=330,bw=940;
+  c.fillStyle="#b4ab9c";c.beginPath();c.moveTo(bx-30,0);c.lineTo(bx+bw+30,0);c.lineTo(bx+bw+30,H);c.lineTo(bx-30,H);c.fill();
+  c.fillStyle="rgba(60,50,40,.18)";for(let i=0;i<30;i++){c.fillRect(bx+r()*bw,r()*700,4+r()*10,40+r()*120)}
+  const pal=["#ffcf6e","#ff9a8b","#8fd3fe","#b8e986","#d6b4ff"];
+  const rows=6,cols=6,ww=92,wh=128,gx=(bw-cols*ww)/(cols+1);
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const X=bx+gx+x*(ww+gx),Y=40+y*(wh+28);
+    c.fillStyle="#8a8174";c.fillRect(X-8,Y-8,ww+16,wh+16);
+    const done=(y>=4)||(y==3&&x<2);
+    if(done){const col=pal[(x+y*3)%5];c.save();c.shadowColor=col;c.shadowBlur=40;c.fillStyle=col;c.fillRect(X,Y,ww,wh);c.restore();c.fillStyle="rgba(255,250,230,.55)";c.fillRect(X+ww*.3,Y+10,ww*.4,wh*.45)}
+    else{c.fillStyle="#2c2e36";c.fillRect(X,Y,ww,wh);c.fillStyle="rgba(255,255,255,.06)";c.fillRect(X+6,Y+6,ww*.4,wh-12)}
+    c.fillStyle="#9a9083";c.fillRect(X-14,Y+wh+8,ww+28,8)}
+  const gy=H-150;c.fillStyle="#6f665a";c.fillRect(bx-30,gy,bw+60,150);
+  c.fillStyle="#ffe3a3";c.fillRect(bx+40,gy+30,300,110);c.fillStyle="#e4572e";c.fillRect(bx+40,gy+10,300,30);
+  c.fillStyle="#fff";c.font="800 22px 'Bricolage Grotesque', sans-serif";c.fillText("PEINTURES",bx+130,gy+33);
+  for(let i=0;i<5;i++){c.fillStyle=pal[i];c.fillRect(bx+60+i*54,gy+90,40,44);c.fillStyle="#555";c.fillRect(bx+60+i*54,gy+86,40,6)}
+  c.fillStyle="#ffd98a";c.fillRect(bx+bw-260,gy+30,200,110);c.fillStyle="#4d6e5d";c.fillRect(bx+bw-260,gy+10,200,30);
+  c.fillStyle="#fff";c.fillText("CONCIERGE",bx+bw-232,gy+33);
+  c.fillStyle="#3b2c22";c.beginPath();c.arc(bx+bw-160,gy+85,16,0,7);c.fill();c.fillRect(bx+bw-180,gy+100,40,40);
+  c.fillStyle="#2b2b30";c.fillRect(bx+bw/2-60,gy+20,120,130);
+  label(c,"9 / 400 pièces",70,110,64);}
+
+function art2(){const c=document.getElementById("art2").getContext("2d"),W=1600,H=900,r=rnd(5);
+  const bx0=420,bx1=1180,by0=200,by1=640;
+  c.fillStyle="#cfc39a";c.fillRect(0,0,W,H);
+  c.fillStyle="#d9cfa8";c.beginPath();c.moveTo(0,0);c.lineTo(W,0);c.lineTo(bx1,by0);c.lineTo(bx0,by0);c.fill();
+  c.fillStyle="#bfb38a";c.beginPath();c.moveTo(0,0);c.lineTo(bx0,by0);c.lineTo(bx0,by1);c.lineTo(0,H);c.fill();
+  c.fillStyle="#b8ac84";c.beginPath();c.moveTo(W,0);c.lineTo(bx1,by0);c.lineTo(bx1,by1);c.lineTo(W,H);c.fill();
+  c.fillStyle="#7a5a3c";c.beginPath();c.moveTo(0,H);c.lineTo(bx0,by1);c.lineTo(bx1,by1);c.lineTo(W,H);c.fill();
+  c.fillStyle="#c9bd94";c.fillRect(bx0,by0,bx1-bx0,by1-by0);
+  for(let i=0;i<26;i++){c.fillStyle="rgba(110,90,50,"+(.08+r()*.12)+")";c.beginPath();c.ellipse(bx0+r()*(bx1-bx0),by0+r()*(by1-by0),10+r()*40,6+r()*30,0,0,7);c.fill()}
+  c.fillStyle="#fbf6ec";c.fillRect(bx0,by0,330,by1-by0);
+  c.beginPath();c.moveTo(bx0+330,by0);for(let y=by0;y<=by1;y+=20)c.lineTo(bx0+330+Math.sin(y*.09)*8+10,y);c.lineTo(bx0+330,by1);c.fill();
+  c.fillStyle="#fbf6ec";c.fillRect(bx0+330,by0+180,140,170);
+  c.fillStyle="#6b8fa8";c.fillRect(860,280,200,220);c.strokeStyle="#efe6d0";c.lineWidth=10;c.strokeRect(860,280,200,220);c.beginPath();c.moveTo(960,280);c.lineTo(960,500);c.stroke();
+  c.fillStyle="#7d7d7d";c.beginPath();c.ellipse(1010,630,30,14,0,0,7);c.fill();c.fillStyle="#555";c.beginPath();c.arc(1035,612,12,0,7);c.fill();
+  c.save();c.translate(1000,700);c.rotate(-.35);
+  c.fillStyle="#9a6b3f";c.fillRect(-14,0,28,320);c.fillStyle="#d9d9d9";c.fillRect(-6,-60,12,70);
+  c.fillStyle="#fbf6ec";c.fillRect(-150,-130,300,80);c.fillStyle="rgba(0,0,0,.12)";c.fillRect(-150,-60,300,10);c.restore();
+  c.fillStyle="rgba(20,20,24,.72)";c.fillRect(0,0,W,78);
+  c.fillStyle="#fff";c.font="700 20px 'Atkinson Hyperlegible', sans-serif";c.globalAlpha=.7;c.fillText("SURFACE",40,30);c.fillText("MURS",760,30);c.fillText("PEINTURE",1120,30);c.globalAlpha=1;
+  c.font="800 34px 'Bricolage Grotesque', sans-serif";c.fillText("2 418 337 cm²",40,66);c.fillText("37 / 1 600",760,66);c.fillText("0,6 L",1120,66);
+  c.fillStyle="#3a3a3a";c.fillRect(1300,34,240,22);c.fillStyle="#e4572e";c.fillRect(1300,34,140,22);
+  label(c,"+12 cm²",1040,560,40);}
+
+function drawAll(){art1();art2()}
+(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(drawAll);drawAll();
+</script>
