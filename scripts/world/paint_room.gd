@@ -65,7 +65,7 @@ func _build_walls() -> void:
 		dirty.append(false)
 		wet.append(0.0)
 	var y := BuildingLayout.floor_y(def.floor)
-	var ceil_mat := Geo.surface_mat(2, Color(0.86, 0.84, 0.78), Color(0.8, 0.78, 0.7), 1.0)
+	var ceil_mat := Geo.surface_mat(7, Color(1, 1, 1), Color(1, 1, 1), 1.0)
 	Geo.hquad(self, def.x0, def.x1, def.z0, def.z1, y + def.h, ceil_mat, false)
 	Geo.hquad(self, def.x0, def.x1, def.z0, def.z1, y + 0.002, Geo.surface_mat(0, Color(0.52, 0.36, 0.22), Color(0.36, 0.24, 0.14), 1.0), true)
 	var skirting := Geo.std(Color(0.55, 0.5, 0.42), 0.6)

@@ -22,7 +22,7 @@ func build(floor_index: int, on_elevator: Callable, on_order: Callable) -> void:
 	var xx := BuildingLayout.X_MAX
 	Geo.hquad(self, -10.2, 10.2, -12.2, 0.2, y, Geo.surface_mat(0, Color(0.42, 0.3, 0.2), Geo_dark(), 1.0), true, true)
 	Geo.hquad(self, xm, xx, -6.65, -5.35, y + 0.006, Geo.surface_mat(5, Color(0.48, 0.12, 0.12), Color(0.75, 0.6, 0.3), 1.0))
-	Geo.hquad(self, xm, xx, z0, z1, y + h, Geo.surface_mat(2, Color(0.82, 0.8, 0.74), Color(0.8, 0.78, 0.7)), false)
+	Geo.hquad(self, xm, xx, z0, z1, y + h, Geo.surface_mat(7, Color(1, 1, 1), Color(1, 1, 1)), false)
 	var paper := Geo.surface_mat(4, Color(0.62, 0.66, 0.52), Color(0.7, 0.71, 0.58), 1.0)
 	var front_holes := []
 	var back_holes := []

@@ -60,6 +60,23 @@ void fragment() {
 		float border = smoothstep(0.0, 0.04, abs(fract(p.y * 0.1) - 0.5) - 0.42);
 		c = mix(c, color_b, border);
 		rough = 0.95;
+	} else if (kind == 7) {
+		vec2 q = wpos.xz;
+		float row = floor(q.y / 1.2);
+		float dz = min(mod(q.y, 1.2), 1.2 - mod(q.y, 1.2));
+		float xo = q.x + mod(row, 2.0) * 1.25;
+		float dx = min(mod(xo, 2.5), 2.5 - mod(xo, 2.5));
+		float jn = texture(noise_tex, q * vec2(1.7, 1.3)).r;
+		float band = 0.085 + 0.05 * (jn - 0.5);
+		float joint = max(1.0 - smoothstep(band - 0.025, band + 0.006, dz), 1.0 - smoothstep(band - 0.025, band + 0.006, dx));
+		float ring = max(smoothstep(band - 0.03, band, dz) - smoothstep(band, band + 0.012, dz), smoothstep(band - 0.03, band, dx) - smoothstep(band, band + 0.012, dx));
+		vec2 sp = vec2(round(q.x / 0.3) * 0.3, round(q.y / 0.4) * 0.4);
+		float screw = 1.0 - smoothstep(0.01, 0.016, length(q - sp));
+		vec3 board = vec3(0.74, 0.745, 0.735) * (0.965 + 0.05 * n + 0.025 * n2);
+		vec3 plaster = vec3(0.95, 0.945, 0.925) * (0.975 + 0.035 * n2);
+		float compound = clamp(max(joint, screw), 0.0, 1.0);
+		c = mix(board, plaster, compound) * (1.0 - 0.035 * ring);
+		rough = mix(0.82, 0.96, compound);
 	} else if (kind == 6) {
 		vec2 q = p * vec2(1.0, 1.0);
 		float stripes = step(0.5, fract(q.x * 0.8));
