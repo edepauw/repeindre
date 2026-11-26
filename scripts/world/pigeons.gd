@@ -10,7 +10,10 @@ var _t := 0.0
 func setup(r: Node3D) -> void:
 	room = r
 	var def: Dictionary = r.def
-	var wi := 0 if not def.front else 1
+	var wi := 0
+	for i in r.walls_def.size():
+		if r.walls_def[i].get("window", false):
+			wi = i
 	var wd: Dictionary = r.walls_def[wi]
 	var hole: Rect2 = wd.hole
 	exit_point = r.wall_point(wi, hole.position.x + hole.size.x * 0.5, hole.position.y + hole.size.y * 0.5, -1.0)

@@ -276,7 +276,7 @@ func _run_smoke() -> void:
 	Game.current_room_id = 3
 	world.player.global_position = world.get_room(3).center + Vector3(0, 0.05, 0)
 	await world.place_bomb()
-	await get_tree().create_timer(1.5).timeout
+	await get_tree().create_timer(3.0).timeout
 	_check(Game.room_state(3) == 2, "bombe de peinture")
 	world._maybe_footprints(1, true)
 	world._maybe_footprints(1, true)
@@ -322,6 +322,32 @@ func _run_shot() -> void:
 	Game.intro_done = true
 	if _shot == "smoke":
 		await _run_smoke()
+		return
+	if _shot.begins_with("plan"):
+		var parts := _shot.substr(4).split("_")
+		var f := int(parts[0])
+		var ri := int(parts[1]) if parts.size() > 1 else 0
+		Game.floors_unlocked = maxi(f, 1)
+		Game.keys = 1
+		_start_playing()
+		world.jump_to(f)
+		var rid := BuildingLayout.room_id(f, ri)
+		Game.open_room(rid)
+		await _wait(5)
+		var r := BuildingLayout.room(rid)
+		var y := BuildingLayout.floor_y(f) + 0.05
+		var sx: float = r.x0 + 0.55
+		var sz: float = (r.z0 + 0.55) if r.front else (r.z1 - 0.55)
+		var tx: float = r.x1
+		var tz: float = r.z1 if r.front else r.z0
+		var yaw := rad_to_deg(atan2(-(tx - sx), -(tz - sz)))
+		world.player.teleport(Vector3(sx, y, sz), yaw, -12.0)
+		world.player.cam.fov = 95.0
+		Game.settings.fov = 95.0
+		await _wait(90)
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(_shot_out)
+		get_tree().quit()
 		return
 	match _shot:
 		"menu":

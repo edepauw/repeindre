@@ -707,7 +707,13 @@ func _set_progress_pixel(id: int, upload := true) -> void:
 # ---------- save / load ----------
 
 func has_save() -> bool:
-	return FileAccess.file_exists(save_path)
+	if not FileAccess.file_exists(save_path):
+		return false
+	var f := FileAccess.open(save_path, FileAccess.READ)
+	if f == null:
+		return false
+	var parsed = JSON.parse_string(f.get_as_text())
+	return typeof(parsed) == TYPE_DICTIONARY and int(parsed.get("version", 0)) == 2
 
 
 func save_game() -> void:
@@ -727,7 +733,7 @@ func save_game() -> void:
 			o["walls"] = ws
 		rooms_out[str(id)] = o
 	var out := {
-		"version": 1, "money": money, "keys": keys, "paint": paint, "levels": levels,
+		"version": 2, "money": money, "keys": keys, "paint": paint, "levels": levels,
 		"tools_owned": tools_owned, "tool_levels": tool_levels, "current_tool": current_tool,
 		"height_level": height_level, "transport_level": transport_level, "colors_owned": colors_owned,
 		"current_color": current_color, "bombs": bombs, "bombs_bought": bombs_bought,
@@ -748,7 +754,7 @@ func load_game() -> bool:
 	if f == null:
 		return false
 	var parsed = JSON.parse_string(f.get_as_text())
-	if typeof(parsed) != TYPE_DICTIONARY:
+	if typeof(parsed) != TYPE_DICTIONARY or int(parsed.get("version", 0)) != 2:
 		return false
 	reset_state()
 	var s: Dictionary = parsed

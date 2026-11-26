@@ -236,7 +236,7 @@ func _process(delta: float) -> void:
 	var total := float(Game.total_px())
 	surface_lbl.text = "%s / %s cm²" % [Game.fmt_int(shown_px * Balance.CM2_PER_PX), Game.fmt_int(total * Balance.CM2_PER_PX)]
 	surface_bar.value = shown_px / total
-	walls_lbl.text = "Murs  %d / %d" % [Game.walls_done, Balance.FLOORS * Balance.ROOMS_PER_FLOOR * 4]
+	walls_lbl.text = "Murs  %d / %d" % [Game.walls_done, BuildingLayout.building_total_walls()]
 	rooms_lbl.text = "Pièces  %d / %d" % [Game.rooms_done, Balance.FLOORS * Balance.ROOMS_PER_FLOOR]
 	floors_lbl.text = "Étages  %d / %d" % [Game.floors_done, Balance.FLOORS]
 	money_lbl.text = Game.fmt_money(shown_money)

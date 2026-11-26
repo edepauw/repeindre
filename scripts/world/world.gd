@@ -374,7 +374,7 @@ func _maybe_footprints(f: int, force: bool) -> void:
 			step += 1
 	var room_node: PaintRoom = fl.rooms_nodes.get(rid)
 	if room_node and Game.room_state(rid) == 1:
-		var wi := randi() % 4
+		var wi := randi() % room_node.walls_def.size()
 		var wd: Dictionary = room_node.walls_def[wi]
 		var u := randf_range(0.5, maxf(0.6, wd.w - 0.5))
 		var v := randf_range(0.5, minf(1.8, wd.h - 0.4))

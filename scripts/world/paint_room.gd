@@ -89,7 +89,7 @@ func _build_walls() -> void:
 
 func _build_window() -> void:
 	for wd in walls_def:
-		if wd.kind != "exterior":
+		if not wd.get("window", false):
 			continue
 		var hole: Rect2 = wd.hole
 		var u: Vector3 = wd.u
@@ -120,7 +120,7 @@ func _build_window() -> void:
 
 
 func _build_door() -> void:
-	var ci := 0 if def.front else 1
+	var ci := BuildingLayout.wall_index(id, "corridor")
 	var wd: Dictionary = walls_def[ci]
 	var hole: Rect2 = wd.hole
 	var u: Vector3 = wd.u
@@ -233,6 +233,8 @@ func _build_furniture() -> void:
 	for k in count:
 		var px := lerpf(def.x0 + 1.2, def.x1 - 1.2, BuildingLayout.hash01(id, 91 + k))
 		var pz := lerpf(def.z0 + 1.1, def.z1 - 1.1, BuildingLayout.hash01(id, 95 + k))
+		if not BuildingLayout.point_free(id, Vector2(px, pz), 1.0):
+			continue
 		var s := Vector3(lerpf(0.7, 1.4, BuildingLayout.hash01(id, 99 + k)), lerpf(0.45, 0.85, BuildingLayout.hash01(id, 103 + k)), lerpf(0.6, 1.0, BuildingLayout.hash01(id, 107 + k)))
 		var mi := Geo.sphere(self, 0.5, Vector3(px, center.y + s.y * 0.5, pz), sheet, s * Vector3(1.0, 1.0, 1.0))
 		mi.rotation.y = BuildingLayout.hash01(id, 111 + k) * PI
@@ -283,7 +285,10 @@ func wall_basis(wi: int) -> Basis:
 
 
 func _build_piano() -> void:
-	var wi := 2
+	var sides := BuildingLayout.side_walls_by_length(id)
+	if sides.is_empty() or walls_def[sides[0]].w < 2.0:
+		return
+	var wi: int = sides[0]
 	var wd: Dictionary = walls_def[wi]
 	var piano := StaticBody3D.new()
 	add_child(piano)
@@ -317,7 +322,10 @@ func _build_piano() -> void:
 
 
 func _build_safe() -> void:
-	var wi := 3
+	var sides := BuildingLayout.side_walls_by_length(id)
+	if sides.is_empty():
+		return
+	var wi: int = sides[mini(1, sides.size() - 1)]
 	var wd: Dictionary = walls_def[wi]
 	var safe := Node3D.new()
 	add_child(safe)
@@ -354,7 +362,10 @@ func _build_safe() -> void:
 func _build_painting() -> void:
 	if _flags().get("painting_taken", false):
 		return
-	var wi := 3
+	var sides := BuildingLayout.side_walls_by_length(id)
+	if sides.is_empty():
+		return
+	var wi: int = sides[0]
 	var wd: Dictionary = walls_def[wi]
 	var p := StaticBody3D.new()
 	add_child(p)
@@ -530,7 +541,8 @@ func _update_apprentice() -> void:
 	var here := Game.apprentice_room() == id
 	if here and apprentice == null:
 		apprentice = Geo.figure(self, Color(0.93, 0.93, 0.9), Color(0.92, 0.75, 0.62), Color(0.95, 0.95, 0.95))
-		var wi := 2
+		var sides := BuildingLayout.side_walls_by_length(id)
+		var wi: int = sides[0] if not sides.is_empty() else 0
 		apprentice.transform = Transform3D(wall_basis(wi) * Basis(Vector3.UP, PI), wall_point(wi, walls_def[wi].w * 0.5, 0.0, 0.7))
 		Geo.label(apprentice, "Apprenti", Vector3(0, 2.05, 0), 36, Color(1, 1, 1)).billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	elif not here and apprentice:
