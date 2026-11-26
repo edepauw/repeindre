@@ -26,7 +26,14 @@ def mat(name, color, rough=0.5, metal=0.0):
     return m
 
 
-def loft(name, rings_def, segs, materials, mat_of_band=None, jitter_last=0.0):
+def superellipse(a, power):
+    c = math.cos(a)
+    s = math.sin(a)
+    e = 2.0 / power
+    return math.copysign(abs(c) ** e, c), math.copysign(abs(s) ** e, s)
+
+
+def loft(name, rings_def, segs, materials, mat_of_band=None, jitter_last=0.0, power=2.0):
     bm = bmesh.new()
     rings = []
     for k, (rx, ry, z) in enumerate(rings_def):
@@ -36,7 +43,8 @@ def loft(name, rings_def, segs, materials, mat_of_band=None, jitter_last=0.0):
             zz = z
             if jitter_last > 0.0 and k == len(rings_def) - 1:
                 zz += random.uniform(-jitter_last, jitter_last)
-            ring.append(bm.verts.new((math.cos(a) * rx, math.sin(a) * ry, zz)))
+            cx, cy = superellipse(a, power)
+            ring.append(bm.verts.new((cx * rx, cy * ry, zz)))
         rings.append(ring)
     for k in range(len(rings) - 1):
         for i in range(segs):
@@ -126,6 +134,92 @@ def make_brush():
     export(os.path.join(OUT, "pinceau.glb"), [handle, ferrule, tip])
 
 
+def make_spalter():
+    reset()
+    wood = mat("Wood", (0.6, 0.38, 0.2), 0.4)
+    lacquer = mat("Lacquer", (0.1, 0.28, 0.6), 0.3)
+    steel = mat("Steel", (0.85, 0.85, 0.88), 0.22, 1.0)
+    bristle = mat("Bristle", (0.9, 0.84, 0.7), 0.85)
+    paint = mat("Paint", (1.0, 1.0, 1.0), 0.4)
+    handle_rings = [
+        (0.006, 0.003, -0.152), (0.012, 0.0055, -0.149), (0.0145, 0.0065, -0.142), (0.015, 0.0068, -0.128),
+        (0.0132, 0.0062, -0.095), (0.0128, 0.006, -0.07), (0.0145, 0.0065, -0.045), (0.019, 0.0074, -0.022),
+        (0.025, 0.0082, -0.008), (0.03, 0.0086, 0.0),
+    ]
+    handle = loft("Handle", handle_rings, 48, [wood, lacquer], lambda k: 1 if k < 3 else 0, 0.0, 3.0)
+    ferrule_rings = [
+        (0.029, 0.0092, -0.004), (0.040, 0.0096, 0.004), (0.0495, 0.0098, 0.012), (0.0505, 0.0098, 0.015),
+        (0.0498, 0.0094, 0.017), (0.051, 0.0099, 0.020), (0.0512, 0.0099, 0.031), (0.0505, 0.0095, 0.034),
+    ]
+    ferrule = loft("Ferrule", ferrule_rings, 64, [steel], None, 0.0, 8.0)
+    bristle_rings = [
+        (0.0495, 0.0086, 0.032), (0.0505, 0.0089, 0.045), (0.0506, 0.0080, 0.058), (0.0502, 0.0063, 0.070),
+        (0.0497, 0.0040, 0.080), (0.0492, 0.0018, 0.086), (0.0488, 0.0006, 0.088),
+    ]
+    tip = loft("Bristles", bristle_rings, 64, [bristle, paint], lambda k: 0 if k < 2 else 1, 0.0015, 8.0)
+    export(os.path.join(OUT, "spalter.glb"), [handle, ferrule, tip])
+
+
+def make_gun():
+    reset()
+    steel = mat("Steel", (0.8, 0.8, 0.83), 0.25, 1.0)
+    dark = mat("Grip", (0.1, 0.1, 0.11), 0.7)
+    blue = mat("Body", (0.12, 0.32, 0.62), 0.35, 0.3)
+    paint = mat("Paint", (1.0, 1.0, 1.0), 0.3)
+    lid = mat("Lid", (0.85, 0.85, 0.85), 0.5)
+    body_prof = [
+        (0.004, -0.062), (0.013, -0.060), (0.019, -0.054), (0.021, -0.042), (0.021, 0.022),
+        (0.018, 0.040), (0.013, 0.056), (0.009, 0.066), (0.009, 0.072), (0.015, 0.076),
+        (0.016, 0.088), (0.012, 0.094), (0.004, 0.097),
+    ]
+    body = lathe("Body", body_prof, 32, [blue, steel], lambda k: 0 if k < 6 else 1)
+    body.rotation_euler = (math.radians(-90.0), 0.0, 0.0)
+    grip_rings = [(0.011, 0.016, 0.0), (0.0125, 0.0175, -0.03), (0.0125, 0.0178, -0.075), (0.0115, 0.0165, -0.098), (0.008, 0.012, -0.106)]
+    grip = loft("Grip", grip_rings, 32, [dark], None, 0.0, 3.0)
+    grip.location = (0.0, -0.035, -0.012)
+    grip.rotation_euler = (math.radians(-14.0), 0.0, 0.0)
+    trigger = rod("Trigger", [Vector((0.0, 0.004, -0.016)), Vector((0.0, 0.016, -0.032)), Vector((0.0, 0.017, -0.06)), Vector((0.0, 0.008, -0.074))], 0.0045, steel)
+    neck = lathe("Neck", [(0.006, 0.0), (0.0065, 0.02), (0.01, 0.024)], 20, [steel])
+    neck.location = (0.0, 0.01, 0.018)
+    cup_prof = [(0.012, 0.0), (0.022, 0.004), (0.032, 0.014), (0.034, 0.03), (0.034, 0.064), (0.036, 0.066), (0.036, 0.074), (0.03, 0.078), (0.012, 0.082), (0.008, 0.088)]
+    cup = lathe("Cup", cup_prof, 36, [paint, lid], lambda k: 0 if k < 4 else 1)
+    cup.location = (0.0, 0.01, 0.042)
+    fitting = lathe("Fitting", [(0.005, 0.0), (0.007, 0.004), (0.007, 0.018), (0.005, 0.022)], 16, [steel])
+    fitting.location = (0.0, -0.062, -0.116)
+    fitting.rotation_euler = (math.radians(166.0), 0.0, 0.0)
+    knob = lathe("Knob", [(0.004, 0.0), (0.008, 0.002), (0.008, 0.012), (0.004, 0.014)], 16, [steel])
+    knob.location = (0.0, -0.062, 0.006)
+    knob.rotation_euler = (math.radians(90.0), 0.0, 0.0)
+    export(os.path.join(OUT, "pistolet.glb"), [body, grip, trigger, neck, cup, fitting, knob])
+
+
+def make_bomb():
+    reset()
+    tin = mat("Tin", (0.72, 0.72, 0.74), 0.3, 1.0)
+    paint = mat("Paint", (1.0, 1.0, 1.0), 0.35)
+    tape = mat("Tape", (0.85, 0.12, 0.08), 0.6)
+    dark = mat("Grip", (0.08, 0.08, 0.09), 0.6)
+    led = mat("Led", (1.0, 0.1, 0.05), 0.3)
+    can_prof = [(0.06, 0.0), (0.085, 0.002), (0.09, 0.008), (0.09, 0.03), (0.0905, 0.034), (0.09, 0.038), (0.09, 0.15), (0.092, 0.155), (0.092, 0.164), (0.084, 0.166), (0.07, 0.164)]
+    can = lathe("Can", can_prof, 48, [tin, paint], lambda k: 1 if 2 < k < 6 else 0)
+    drips = []
+    for k in range(5):
+        a = k * 1.3 + 0.4
+        d = lathe("Drip", [(0.002, -0.04 - 0.01 * k), (0.008, -0.03), (0.007, 0.0), (0.004, 0.002)], 12, [paint])
+        d.location = (math.cos(a) * 0.088, math.sin(a) * 0.088, 0.166)
+        d.scale = (1.0, 0.6, 1.0)
+        d.rotation_euler = (0.0, 0.0, a)
+        drips.append(d)
+    band = lathe("Tape", [(0.0915, 0.07), (0.0925, 0.072), (0.0925, 0.098), (0.0915, 0.1)], 48, [tape])
+    timer_rings = [(0.032, 0.022, 0.166), (0.033, 0.023, 0.17), (0.033, 0.023, 0.196), (0.03, 0.02, 0.2)]
+    timer = loft("Timer", timer_rings, 32, [dark], None, 0.0, 6.0)
+    light = lathe("Led", [(0.002, 0.0), (0.007, 0.001), (0.007, 0.006), (0.004, 0.01)], 16, [led])
+    light.location = (0.0, 0.0, 0.2)
+    bail = rod("Bail", [Vector((-0.093, 0.0, 0.12)), Vector((-0.07, 0.0, 0.24)), Vector((0.0, 0.0, 0.27)), Vector((0.07, 0.0, 0.24)), Vector((0.093, 0.0, 0.12))], 0.0022, tin)
+    wire = rod("Wire", [Vector((0.03, 0.0, 0.19)), Vector((0.06, 0.02, 0.2)), Vector((0.085, 0.01, 0.13)), Vector((0.0925, 0.0, 0.09))], 0.0018, tape)
+    export(os.path.join(OUT, "bombe.glb"), [can, band, timer, light, bail, wire] + drips)
+
+
 def make_roller(file_name, width, handle_len, pole):
     reset()
     steel = mat("Steel", (0.82, 0.82, 0.85), 0.2, 1.0)
@@ -181,6 +275,9 @@ def make_roller(file_name, width, handle_len, pole):
 
 os.makedirs(OUT, exist_ok=True)
 make_brush()
+make_spalter()
+make_gun()
+make_bomb()
 make_roller("petit_rouleau.glb", 0.14, 0.22, False)
 make_roller("grand_rouleau.glb", 0.25, 0.3, False)
 make_roller("perche.glb", 0.24, 0.85, True)

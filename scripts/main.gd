@@ -340,12 +340,14 @@ func _run_shot() -> void:
 			Game.say.emit("Le concierge", "Ah ! Vous êtes le peintre. Enfin.")
 			world.city.concierge.call("talk", 3.0)
 			await _wait(120)
-		"room", "shop", "elevator", "high", "brush":
+		"room", "shop", "elevator", "high", "brush", "spalter", "gun":
 			Game.money = 4200.0
 			Game.keys = 3
 			Game.tools_owned[1] = true
-			Game.current_tool = 0 if _shot == "brush" else 1
-			Game.tool_levels[1] = 3
+			Game.tools_owned[2] = true
+			Game.tools_owned[5] = true
+			Game.current_tool = {"brush": 0, "spalter": 1, "gun": 5}.get(_shot, 2)
+			Game.tool_levels[2] = 3
 			Game.transport_level = 2
 			Game.paint = 7.4
 			Game.height_level = 1
@@ -393,8 +395,10 @@ func _run_shot() -> void:
 					shop_ui.open("peinture", "« Encore un plein ? »")
 				elif _shot == "elevator":
 					elev_ui.open()
-				else:
+				elif _shot == "room":
 					Input.action_press("paint")
+				else:
+					world.player.teleport(c + Vector3(0.2, 0, 0.9), 180.0, -6.0)
 				await _wait(120)
 		"ending":
 			Game.floors_unlocked = 100

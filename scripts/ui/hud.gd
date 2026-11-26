@@ -254,7 +254,7 @@ func _process(delta: float) -> void:
 	var t := Game.tool_data()
 	tool_lbl.text = "%s · %s cm" % [t.name, Game.fmt_num(Game.tool_width_cm(), 1)]
 	color_swatch.color = Game.color(Game.current_color)
-	color_lbl.text = "%s   [C] couleur   [1-5] outil" % Balance.COLORS[Game.current_color].name
+	color_lbl.text = "%s   [C] couleur   [1-6] outil" % Balance.COLORS[Game.current_color].name
 	paint_lbl.text = "Peinture  %s / %s L" % [Game.fmt_num(Game.paint, 1), Game.fmt_num(Game.capacity(), 0)]
 	paint_bar.value = Game.paint / Game.capacity()
 	var low := Game.paint < Game.capacity() * 0.15

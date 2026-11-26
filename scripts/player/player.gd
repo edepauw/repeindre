@@ -106,20 +106,25 @@ func _build_tools() -> void:
 		match i:
 			0:
 				var brush := _model(t, "res://models/pinceau.glb", tip)
-				brush.position = Vector3(-0.02, -0.02, 0.12)
+				brush.position = Vector3(-0.04, 0.07, 0.08)
 				brush.rotation = Vector3(-1.05, 0.3, 0.15)
 				brush.scale = Vector3.ONE * 1.6
-			1, 2, 3:
+			1:
+				var sp := _model(t, "res://models/spalter.glb", tip)
+				sp.position = Vector3(-0.05, 0.05, 0.02)
+				sp.rotation = Vector3(-1.0, 0.2, 0.05)
+				sp.scale = Vector3.ONE * 1.35
+			2, 3, 4:
 				var files := ["res://models/petit_rouleau.glb", "res://models/grand_rouleau.glb", "res://models/perche.glb"]
-				var roller := _model(t, files[i - 1], tip)
+				var roller := _model(t, files[i - 2], tip)
 				roller.position = Vector3(0, 0.06, -0.24)
 				roller.rotation = Vector3(0.1, 0.0, 0.0)
 				roller.scale = Vector3.ONE * 1.25
-			4:
-				Geo.box(t, Vector3(0.06, 0.12, 0.2), Vector3(0, 0, 0), Geo.std(Color(0.25, 0.25, 0.28), 0.5, 0.4))
-				Geo.box(t, Vector3(0.04, 0.12, 0.05), Vector3(0, -0.1, 0.06), plastic, false, Vector3(0.3, 0, 0))
-				Geo.cyl(t, 0.012, 0.18, Vector3(0, 0.02, -0.18), metal, Vector3(PI * 0.5, 0, 0))
-				Geo.cyl(t, 0.05, 0.1, Vector3(0, 0.1, -0.02), tip)
+			5:
+				var gun := _model(t, "res://models/pistolet.glb", tip)
+				gun.position = Vector3(-0.02, 0.1, -0.08)
+				gun.rotation = Vector3(0.05, 0.55, 0.0)
+				gun.scale = Vector3.ONE * 1.5
 		tools_nodes.append(t)
 
 
@@ -186,7 +191,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		flash_user = not flash_user
 		Sfx.play("click")
 	else:
-		for i in 5:
+		for i in 6:
 			if event.is_action_pressed("tool_%d" % (i + 1)):
 				Game.select_tool(i)
 

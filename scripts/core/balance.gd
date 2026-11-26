@@ -36,7 +36,8 @@ const OLD_PAINTER_BLUE := Color(0.13, 0.3, 0.62)
 
 const TOOLS := [
 	{"id": "pinceau", "name": "Pinceau", "desc": "Petit, précis, ridicule.", "price": 0.0, "w0": 5.0, "w1": 16.0, "levels": 8, "lvl_cost": 10.0, "range": 1.9, "reach": 0.0, "speed": 1.0, "soft": false},
-	{"id": "petit_rouleau", "name": "Petit rouleau", "desc": "Enfin un vrai outil.", "price": 150.0, "w0": 11.0, "w1": 26.0, "levels": 8, "lvl_cost": 80.0, "range": 1.9, "reach": 0.0, "speed": 1.15, "soft": false},
+	{"id": "spalter", "name": "Spalter", "desc": "Une brosse plate et large : enfin des aplats.", "price": 60.0, "w0": 8.0, "w1": 18.0, "levels": 8, "lvl_cost": 28.0, "range": 1.9, "reach": 0.0, "speed": 1.08, "soft": false},
+	{"id": "petit_rouleau", "name": "Petit rouleau", "desc": "Enfin un vrai outil.", "price": 350.0, "w0": 11.0, "w1": 26.0, "levels": 8, "lvl_cost": 80.0, "range": 1.9, "reach": 0.0, "speed": 1.15, "soft": false},
 	{"id": "grand_rouleau", "name": "Grand rouleau", "desc": "Un mur en quelques passes.", "price": 1800.0, "w0": 22.0, "w1": 45.0, "levels": 10, "lvl_cost": 650.0, "range": 2.0, "reach": 0.0, "speed": 1.3, "soft": false},
 	{"id": "perche", "name": "Rouleau sur perche", "desc": "Atteint le haut des murs sans échelle.", "price": 14000.0, "w0": 30.0, "w1": 55.0, "levels": 10, "lvl_cost": 4200.0, "range": 3.4, "reach": 0.95, "speed": 1.4, "soft": false},
 	{"id": "pistolet", "name": "Pistolet à peinture", "desc": "On peint de loin, en nuage.", "price": 90000.0, "w0": 45.0, "w1": 95.0, "levels": 12, "lvl_cost": 22000.0, "range": 7.0, "reach": 2.0, "speed": 1.8, "soft": true},

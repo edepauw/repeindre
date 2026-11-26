@@ -459,15 +459,22 @@ func place_bomb() -> void:
 	var bomb := Node3D.new()
 	room.add_child(bomb)
 	bomb.global_position = pos
-	var can := Geo.std(Game.color(Game.current_color), 0.4, 0.3)
-	Geo.cyl(bomb, 0.18, 0.36, Vector3(0, 0.18, 0), can)
-	Geo.cyl(bomb, 0.19, 0.04, Vector3(0, 0.37, 0), Geo.std(Color(0.3, 0.3, 0.32), 0.4, 0.8))
+	var paint_mat := Geo.std(Game.color(Game.current_color), 0.35)
 	var lamp_mat := StandardMaterial3D.new()
 	lamp_mat.albedo_color = Color(1, 0.1, 0.05)
 	lamp_mat.emission_enabled = true
 	lamp_mat.emission = Color(1, 0.1, 0.05)
-	var lamp := Geo.sphere(bomb, 0.045, Vector3(0, 0.42, 0), lamp_mat)
-	var light := Geo.omni(bomb, Vector3(0, 0.6, 0), Color(1, 0.2, 0.1), 0.0, 4.0)
+	var model := (load("res://models/bombe.glb") as PackedScene).instantiate() as Node3D
+	model.scale = Vector3.ONE * 1.7
+	bomb.add_child(model)
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for s in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(s)
+			if m and m.resource_name == "Paint":
+				mi.set_surface_override_material(s, paint_mat)
+			elif m and m.resource_name == "Led":
+				mi.set_surface_override_material(s, lamp_mat)
+	var light := Geo.omni(bomb, Vector3(0, 0.5, 0), Color(1, 0.2, 0.1), 0.0, 4.0)
 	hud.show_hint("Bombe posée ! Recule…")
 	for k in 4:
 		lamp_mat.emission_energy_multiplier = 8.0

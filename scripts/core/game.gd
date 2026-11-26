@@ -74,7 +74,7 @@ func _setup_input() -> void:
 		"move_forward": [KEY_W], "move_back": [KEY_S], "move_left": [KEY_A], "move_right": [KEY_D],
 		"jump": [KEY_SPACE], "sprint": [KEY_SHIFT], "interact": [KEY_E], "color_next": [KEY_C], "color_prev": [KEY_X],
 		"bomb": [KEY_B], "flashlight": [KEY_F], "pause": [KEY_ESCAPE], "debug": [KEY_F1],
-		"tool_1": [KEY_1], "tool_2": [KEY_2], "tool_3": [KEY_3], "tool_4": [KEY_4], "tool_5": [KEY_5],
+		"tool_1": [KEY_1], "tool_2": [KEY_2], "tool_3": [KEY_3], "tool_4": [KEY_4], "tool_5": [KEY_5], "tool_6": [KEY_6],
 	}
 	for action in keys_map:
 		if not InputMap.has_action(action):

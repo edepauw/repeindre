@@ -226,7 +226,7 @@ func _build_paint_shop() -> void:
 		else:
 			_row(c.name, "Nouvelle teinte.", "", _price(c.price), c.price, func() -> void: Game.buy_color(i), true, c.color)
 
-	if Game.tools_owned[2]:
+	if Game.tools_owned[3]:
 		_section("Spécial")
 		var bp := Balance.bomb_price(Game.bombs_bought)
 		_row("Bombe de peinture", "Pose-la dans une pièce ouverte avec [B], sors, et boum : la pièce entière est peinte. Peinture comprise.", "Tu en as %d" % Game.bombs, _price(bp), bp, Game.buy_bomb)

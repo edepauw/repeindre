@@ -19,7 +19,7 @@ Godot 4.7.2 est installé dans `C:\Users\e.depauw\Tools\Godot_v4.7.2\`.
 | Courir / sauter | Maj / Espace |
 | Peindre | Clic gauche maintenu |
 | Interagir (portes, magasins, ascenseur, objets) | E |
-| Changer d'outil | 1 à 5, molette |
+| Changer d'outil | 1 à 6, molette |
 | Changer de couleur | C / X |
 | Bombe de peinture | B |
 | Lampe torche | F |
