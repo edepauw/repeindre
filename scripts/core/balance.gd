@@ -21,19 +21,54 @@ const FLOOR_BONUS_RATIO := 0.4
 const ORDER_FEE := 0.15
 
 const COLORS := [
-	{"name": "Blanc cassé", "color": Color(0.95, 0.93, 0.87), "price": 0.0},
-	{"name": "Jaune beurre", "color": Color(0.98, 0.83, 0.42), "price": 0.0},
-	{"name": "Vert amande", "color": Color(0.6, 0.82, 0.55), "price": 120.0},
-	{"name": "Bleu ciel", "color": Color(0.52, 0.76, 0.95), "price": 400.0},
-	{"name": "Rose poudré", "color": Color(0.96, 0.64, 0.68), "price": 1000.0},
-	{"name": "Terracotta", "color": Color(0.86, 0.46, 0.32), "price": 2500.0},
-	{"name": "Lavande", "color": Color(0.72, 0.64, 0.93), "price": 6000.0},
-	{"name": "Menthe", "color": Color(0.52, 0.9, 0.78), "price": 15000.0},
-	{"name": "Corail", "color": Color(1.0, 0.48, 0.4), "price": 40000.0},
-	{"name": "Or", "color": Color(0.96, 0.76, 0.24), "price": 300000.0},
+	{"name": "Blanc cassé", "color": Color(0.95, 0.93, 0.87)},
+	{"name": "Jaune beurre", "color": Color(0.98, 0.83, 0.42)},
+	{"name": "Vert amande", "color": Color(0.6, 0.82, 0.55)},
+	{"name": "Bleu ciel", "color": Color(0.52, 0.76, 0.95)},
+	{"name": "Rose poudré", "color": Color(0.96, 0.64, 0.68)},
+	{"name": "Terracotta", "color": Color(0.86, 0.46, 0.32)},
+	{"name": "Lavande", "color": Color(0.72, 0.64, 0.93)},
+	{"name": "Menthe", "color": Color(0.52, 0.9, 0.78)},
+	{"name": "Corail", "color": Color(1.0, 0.48, 0.4)},
+	{"name": "Or", "color": Color(0.96, 0.76, 0.24)},
+]
+
+const TINTS := [
+	{"name": "Vert sauge", "color": Color(0.62, 0.69, 0.56)},
+	{"name": "Lin", "color": Color(0.9, 0.85, 0.74)},
+	{"name": "Gris perle", "color": Color(0.8, 0.8, 0.78)},
+	{"name": "Ocre jaune", "color": Color(0.85, 0.65, 0.3)},
+	{"name": "Vert d'eau", "color": Color(0.7, 0.86, 0.8)},
+	{"name": "Vieux rose", "color": Color(0.8, 0.55, 0.56)},
+	{"name": "Taupe", "color": Color(0.58, 0.51, 0.45)},
+	{"name": "Sable", "color": Color(0.88, 0.78, 0.6)},
+	{"name": "Bleu canard", "color": Color(0.12, 0.42, 0.47)},
+	{"name": "Rouge brique", "color": Color(0.66, 0.27, 0.2)},
+	{"name": "Moutarde", "color": Color(0.82, 0.64, 0.14)},
+	{"name": "Céladon", "color": Color(0.67, 0.8, 0.66)},
+	{"name": "Abricot", "color": Color(0.98, 0.7, 0.5)},
+	{"name": "Glycine", "color": Color(0.66, 0.6, 0.8)},
+	{"name": "Anis", "color": Color(0.8, 0.86, 0.45)},
+	{"name": "Ardoise", "color": Color(0.36, 0.4, 0.45)},
+	{"name": "Bleu pétrole", "color": Color(0.1, 0.3, 0.38)},
+	{"name": "Kaki", "color": Color(0.5, 0.5, 0.33)},
+	{"name": "Prune", "color": Color(0.45, 0.23, 0.36)},
+	{"name": "Bleu nuit", "color": Color(0.12, 0.16, 0.3)},
+	{"name": "Cappuccino", "color": Color(0.66, 0.53, 0.42)},
+	{"name": "Pistache", "color": Color(0.64, 0.78, 0.5)},
+	{"name": "Turquoise", "color": Color(0.25, 0.72, 0.72)},
+	{"name": "Chocolat", "color": Color(0.36, 0.24, 0.17)},
+]
+
+const BUYERS := [
+	"Mme Leroy", "M. Garnier", "Mme Petit", "M. et Mme Roux", "Mlle Faure", "M. Benali", "Mme Morel",
+	"M. Lambert", "Mme Nguyen", "M. Chevalier", "Mme Da Silva", "M. Fontaine", "Mme Girard", "M. Mercier",
+	"Mme Blanchard", "M. Haddad", "Mme Colin", "M. Perrin", "Mme Vidal", "M. et Mme Caron",
 ]
 
 const OLD_PAINTER_BLUE := Color(0.13, 0.3, 0.62)
+const ANSELME := 34
+const NUANCIER := 10
 
 const TOOLS := [
 	{"id": "pinceau", "name": "Pinceau", "desc": "Petit, précis, ridicule.", "price": 0.0, "w0": 5.0, "w1": 16.0, "levels": 8, "lvl_cost": 10.0, "range": 1.9, "reach": 0.0, "speed": 1.0, "soft": false},
@@ -107,3 +142,25 @@ static func floor_price(f: int) -> float:
 
 static func bomb_price(bought: int) -> float:
 	return BOMB_BASE_PRICE + BOMB_PRICE_STEP * bought
+
+
+static func palette_size() -> int:
+	return COLORS.size() + TINTS.size() + 1
+
+
+static func palette_color(i: int) -> Color:
+	if i < COLORS.size():
+		return COLORS[maxi(i, 0)].color
+	if i < COLORS.size() + TINTS.size():
+		return TINTS[i - COLORS.size()].color
+	return OLD_PAINTER_BLUE
+
+
+static func palette_name(i: int) -> String:
+	if i < 0:
+		return "—"
+	if i < COLORS.size():
+		return COLORS[i].name
+	if i < COLORS.size() + TINTS.size():
+		return TINTS[i - COLORS.size()].name
+	return "Bleu Anselme"

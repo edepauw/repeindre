@@ -274,11 +274,54 @@ def make_roller(file_name, width, handle_len, pole):
 
 
 os.makedirs(OUT, exist_ok=True)
-make_brush()
-make_spalter()
-make_gun()
-make_bomb()
-make_roller("petit_rouleau.glb", 0.14, 0.22, False)
-make_roller("grand_rouleau.glb", 0.25, 0.3, False)
-make_roller("perche.glb", 0.24, 0.85, True)
+def make_pot():
+    reset()
+    tin = mat("Tin", (0.78, 0.78, 0.8), 0.28, 1.0)
+    label = mat("Label", (0.94, 0.92, 0.86), 0.6)
+    ink = mat("Ink", (0.12, 0.2, 0.42), 0.5)
+    paint = mat("Paint", (1.0, 1.0, 1.0), 0.25)
+    grip = mat("Grip", (0.1, 0.1, 0.11), 0.6)
+    body_prof = [(0.001, 0.0), (0.054, 0.0), (0.058, 0.003), (0.058, 0.008), (0.0588, 0.01), (0.058, 0.012),
+                 (0.058, 0.108), (0.0588, 0.11), (0.0592, 0.116), (0.0592, 0.121), (0.0565, 0.1225), (0.0555, 0.12),
+                 (0.0555, 0.01), (0.001, 0.008)]
+    body = lathe("Pot", body_prof, 56, [tin])
+    lab = lathe("Label", [(0.0584, 0.022), (0.0586, 0.024), (0.0586, 0.098), (0.0584, 0.1)], 56, [label])
+    chip = lathe("Chip", [(0.0588, 0.05), (0.0589, 0.051), (0.0589, 0.078), (0.0588, 0.079)], 56, [paint])
+    stripe = lathe("Stripe", [(0.0588, 0.084), (0.0589, 0.085), (0.0589, 0.092), (0.0588, 0.093)], 56, [ink])
+    level = lathe("PaintLevel", [(0.0553, 0.0), (0.0553, 0.0015)], 48, [paint])
+    level.location = (0.0, 0.0, 0.09)
+    drips = []
+    for k in range(4):
+        a = k * 1.7 + 0.9
+        d = lathe("Drip", [(0.0015, -0.016 - 0.008 * k), (0.0045, -0.011), (0.0042, 0.0), (0.0025, 0.0015)], 12, [paint])
+        d.location = (math.cos(a) * 0.0607, math.sin(a) * 0.0607, 0.12)
+        d.scale = (0.5, 1.0, 1.0)
+        d.rotation_euler = (0.0, 0.0, a)
+        drips.append(d)
+    ears = []
+    for sx in (-1.0, 1.0):
+        e = lathe("Ear", [(0.001, 0.0), (0.009, 0.0), (0.009, 0.004), (0.004, 0.006)], 16, [tin])
+        e.rotation_euler = (0.0, sx * math.pi * 0.5, 0.0)
+        e.location = (sx * 0.0585, 0.0, 0.104)
+        ears.append(e)
+    bail = rod("Bail", [Vector((-0.064, 0.0, 0.104)), Vector((-0.06, 0.0, 0.17)), Vector((-0.02, 0.0, 0.205)), Vector((0.02, 0.0, 0.205)), Vector((0.06, 0.0, 0.17)), Vector((0.064, 0.0, 0.104))], 0.0018, tin)
+    handle = lathe("Handle", [(0.001, -0.026), (0.006, -0.026), (0.0075, -0.022), (0.0075, 0.022), (0.006, 0.026), (0.001, 0.026)], 20, [grip])
+    handle.rotation_euler = (0.0, math.pi * 0.5, 0.0)
+    handle.location = (0.0, 0.0, 0.205)
+    export(os.path.join(OUT, "pot.glb"), [body, lab, chip, stripe, level, bail, handle] + ears + drips)
+
+
+ONLY = sys.argv[sys.argv.index("--") + 2:]
+for name, fn in [
+    ("pinceau", make_brush),
+    ("spalter", make_spalter),
+    ("pistolet", make_gun),
+    ("bombe", make_bomb),
+    ("petit_rouleau", lambda: make_roller("petit_rouleau.glb", 0.14, 0.22, False)),
+    ("grand_rouleau", lambda: make_roller("grand_rouleau.glb", 0.25, 0.3, False)),
+    ("perche", lambda: make_roller("perche.glb", 0.24, 0.85, True)),
+    ("pot", make_pot),
+]:
+    if not ONLY or name in ONLY:
+        fn()
 print("MODELS DONE")

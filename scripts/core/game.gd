@@ -7,6 +7,7 @@ signal room_state_changed(room_id: int)
 signal room_completed(room_id: int)
 signal wall_completed(room_id: int, wall_idx: int)
 signal wall_paid(room_id: int, wall_idx: int, value: float)
+signal wall_refused(room_id: int, wall_idx: int)
 signal floor_completed(f: int)
 signal mask_dirty(room_id: int, wall_idx: int)
 signal toast(text: String, kind: String)
@@ -27,7 +28,6 @@ var tool_levels: Array = []
 var current_tool := 0
 var height_level := 0
 var transport_level := 0
-var colors_owned: Array = []
 var current_color := 1
 var bombs := 0
 var bombs_bought := 0
@@ -54,6 +54,7 @@ var shot_mode := false
 var playing := false
 var progress_image: Image
 var progress_texture: ImageTexture
+var palette_texture: ImageTexture
 var settings := {"master": 0.9, "music": 0.6, "sfx": 0.9, "sensitivity": 0.22, "fov": 75.0, "fullscreen": false}
 
 var _autosave_timer := 0.0
@@ -67,6 +68,10 @@ func _ready() -> void:
 	load_settings()
 	progress_image = Image.create(4, Balance.FLOORS + 1, false, Image.FORMAT_RGBA8)
 	progress_texture = ImageTexture.create_from_image(progress_image)
+	var pal := Image.create(64, 1, false, Image.FORMAT_RGBA8)
+	for i in Balance.palette_size():
+		pal.set_pixel(i, 0, Balance.palette_color(i))
+	palette_texture = ImageTexture.create_from_image(pal)
 	reset_state()
 
 
@@ -112,9 +117,6 @@ func reset_state() -> void:
 	current_tool = 0
 	height_level = 0
 	transport_level = 0
-	colors_owned = []
-	for c in Balance.COLORS:
-		colors_owned.append(c.price <= 0.0)
 	current_color = 1
 	bombs = 0
 	bombs_bought = 0
@@ -237,7 +239,7 @@ func painted_cm2() -> float:
 
 
 func color(idx: int) -> Color:
-	return Balance.COLORS[idx].color
+	return Balance.palette_color(idx)
 
 
 func room_state(id: int) -> int:
@@ -405,18 +407,6 @@ func buy_transport() -> void:
 		stats_changed.emit()
 
 
-func buy_color(i: int) -> void:
-	if colors_owned[i]:
-		current_color = i
-		tool_changed.emit()
-		return
-	if spend(Balance.COLORS[i].price):
-		colors_owned[i] = true
-		current_color = i
-		toast.emit("Nouvelle teinte : %s" % Balance.COLORS[i].name, "good")
-		tool_changed.emit()
-		stats_changed.emit()
-
 
 func buy_bomb() -> void:
 	if spend(Balance.bomb_price(bombs_bought)):
@@ -461,14 +451,23 @@ func select_tool(i: int) -> void:
 
 
 func cycle_color(dir: int) -> void:
-	var n := Balance.COLORS.size()
-	for step in n:
-		var i := posmod(current_color + dir * (step + 1), n)
-		if colors_owned[i]:
-			current_color = i
-			Sfx.play("click")
-			tool_changed.emit()
-			return
+	var n := Balance.NUANCIER
+	if current_color >= n:
+		current_color = 0 if dir > 0 else n - 1
+	else:
+		current_color = posmod(current_color + dir, n)
+	Sfx.play("click")
+	tool_changed.emit()
+
+
+func set_color(i: int) -> void:
+	if i == current_color:
+		toast.emit("Ton pot est déjà en %s." % Balance.palette_name(i).to_lower(), "info")
+		return
+	current_color = i
+	Sfx.play("pour", 1.3, -4.0)
+	toast.emit("Ton pot prend la teinte : %s" % Balance.palette_name(i), "good")
+	tool_changed.emit()
 
 
 # ---------- rooms & painting ----------
@@ -529,50 +528,84 @@ func max_paintable_px() -> int:
 	return int(floor(paint / lpp))
 
 
-func register_paint(id: int, wall_idx: int, px: int, by_player: bool, wall_color: int, pay := true) -> void:
-	if px <= 0 or room_state(id) != 1:
+func register_paint(id: int, wall_idx: int, new_px: int, over_px: int, by_player: bool, color_idx: int) -> void:
+	if new_px + over_px <= 0 or room_state(id) != 1:
 		return
 	var d: Dictionary = rooms[id]
 	var w: Dictionary = d.walls[wall_idx]
-	if int(w.color) < 0:
-		w.color = wall_color
-	w.px = int(w.px) + px
-	painted_px += px
+	w.color = color_idx
+	if w.done:
+		w.done = false
+		w.scan = 0
+	w.px = int(w.px) + new_px
+	painted_px += new_px
 	if by_player:
-		paint = maxf(0.0, paint - px * liters_per_px())
+		paint = maxf(0.0, paint - (new_px + over_px) * liters_per_px())
 		paint_changed.emit()
-	var wd: Dictionary = BuildingLayout.walls(id)[wall_idx]
-	if not w.done and float(w.px) >= float(wd.paintable) * Balance.COMPLETE_THRESHOLD:
-		_complete_wall(id, wall_idx)
+	check_wall(id, wall_idx)
 	stats_changed.emit()
 
 
-func _complete_wall(id: int, wall_idx: int) -> void:
+func check_wall(id: int, wall_idx: int) -> void:
+	if room_state(id) != 1:
+		return
+	var w: Dictionary = rooms[id].walls[wall_idx]
+	if w.done or int(w.color) < 0:
+		return
+	var need := float(BuildingLayout.walls(id)[wall_idx].paintable) * Balance.COMPLETE_THRESHOLD
+	if float(w.px) < need:
+		return
+	var data: PackedByteArray = w.data
+	if float(data.count(int(w.color) + 1)) >= need:
+		_complete_wall(id, wall_idx, int(w.color))
+
+
+func wall_ok(id: int, wall_idx: int) -> bool:
+	if room_state(id) == 2:
+		return true
+	if room_state(id) != 1:
+		return false
+	var w: Dictionary = rooms[id].walls[wall_idx]
+	return w.done and w.get("paid", false) and Orders.accepts(id, wall_idx, int(w.color))
+
+
+func _complete_wall(id: int, wall_idx: int, col: int) -> void:
 	var d: Dictionary = rooms[id]
 	var w: Dictionary = d.walls[wall_idx]
 	var wd: Dictionary = BuildingLayout.walls(id)[wall_idx]
 	var rest: int = int(wd.paintable) - int(w.px)
 	if rest > 0:
 		painted_px += rest
-		w.px = wd.paintable
+	w.px = wd.paintable
 	w.done = true
-	var value := wall_value(id, wall_idx)
-	earn(value)
-	wall_paid.emit(id, wall_idx, value)
-	if int(w.color) < 0:
-		w.color = current_color
+	w.color = col
 	var full_data: PackedByteArray = w.data
-	full_data.fill(255)
+	full_data.fill(col + 1)
+	var hp: Rect2i = wd.hole_px
+	var pw: int = wd.pw
+	for y in range(hp.position.y, hp.end.y):
+		var row: int = y * pw
+		for x in range(hp.position.x, hp.end.x):
+			full_data[row + x] = 255
 	w.data = full_data
-	walls_done += 1
+	if Orders.accepts(id, wall_idx, col):
+		if not w.get("paid", false):
+			w.paid = true
+			var value := wall_value(id, wall_idx)
+			earn(value)
+			walls_done += 1
+			wall_paid.emit(id, wall_idx, value)
+	else:
+		var o := Orders.get_order(id)
+		Sfx.play("deny")
+		toast.emit("%s voulait du %s sur ce pan. Pas payé : repasse dessus." % [o.buyer, Balance.palette_name(Orders.wanted(id, wall_idx)).to_lower()], "bad")
+		wall_refused.emit(id, wall_idx)
 	wall_completed.emit(id, wall_idx)
 	mask_dirty.emit(id, wall_idx)
-	var all_done := true
-	for ww in d.walls:
-		if not ww.done:
-			all_done = false
-	if all_done:
-		_complete_room(id)
+	for i in d.walls.size():
+		if not wall_ok(id, i):
+			return
+	_complete_room(id)
 
 
 func force_complete_room(id: int, fill_color: int) -> void:
@@ -585,12 +618,13 @@ func force_complete_room(id: int, fill_color: int) -> void:
 		return
 	var walls_arr: Array = rooms[id].walls
 	for i in walls_arr.size():
-		if not walls_arr[i].done:
-			if int(walls_arr[i].color) < 0:
-				walls_arr[i].color = fill_color
-			_complete_wall(id, i)
-		if room_state(id) == 2:
+		if room_state(id) != 1:
 			break
+		var w: Dictionary = walls_arr[i]
+		var want := Orders.wanted(id, i)
+		var c: int = want if want >= 0 else (int(w.color) if int(w.color) >= 0 else fill_color)
+		if not (w.done and int(w.color) == c and w.get("paid", false)):
+			_complete_wall(id, i, c)
 
 
 func _complete_room(id: int) -> void:
@@ -651,26 +685,38 @@ func _update_apprentices(delta: float) -> void:
 		if budget <= 0 or room_state(id) != 1:
 			break
 		var w: Dictionary = walls_arr[i]
-		if w.done:
+		var want := Orders.wanted(id, i)
+		var col: int = want if want >= 0 else (int(w.color) if int(w.color) >= 0 else current_color)
+		if w.done and int(w.color) == col:
 			continue
+		var target := col + 1
 		var data: PackedByteArray = w.data
 		var scan: int = w.scan
 		var n := data.size()
-		var painted := 0
+		var fresh := 0
+		var over := 0
 		while scan < n and budget > 0:
-			if data[scan] == 0:
-				data[scan] = 255
-				painted += 1
+			var v := data[scan]
+			if v != target and v != 255:
+				if v == 0:
+					fresh += 1
+				else:
+					over += 1
+				data[scan] = target
 				budget -= 1
 			scan += 1
+		if scan >= n:
+			scan = 0
 		w.scan = scan
 		w.data = data
-		if painted > 0:
-			var cost := painted * liters_per_px() * paint_price()
-			money -= cost
-			var col: int = int(w.color) if int(w.color) >= 0 else current_color
+		if fresh + over > 0:
+			money -= (fresh + over) * liters_per_px() * paint_price()
+			money_changed.emit()
 			mask_dirty.emit(id, i)
-			register_paint(id, i, painted, false, col)
+			register_paint(id, i, fresh, over, false, col)
+		else:
+			w.color = col
+			check_wall(id, i)
 
 
 func _find_apprentice_room() -> int:
@@ -725,7 +771,7 @@ func has_save() -> bool:
 	if f == null:
 		return false
 	var parsed = JSON.parse_string(f.get_as_text())
-	return typeof(parsed) == TYPE_DICTIONARY and int(parsed.get("version", 0)) == 2
+	return typeof(parsed) == TYPE_DICTIONARY and int(parsed.get("version", 0)) in [2, 3]
 
 
 func save_game() -> void:
@@ -741,13 +787,13 @@ func save_game() -> void:
 			var ws := []
 			for w in d.walls:
 				var raw: PackedByteArray = w.data
-				ws.append({"px": w.px, "color": w.color, "scan": w.scan, "done": w.done, "size": raw.size(), "data": Marshalls.raw_to_base64(raw.compress(FileAccess.COMPRESSION_DEFLATE))})
+				ws.append({"px": w.px, "color": w.color, "scan": w.scan, "done": w.done, "paid": w.get("paid", false), "size": raw.size(), "data": Marshalls.raw_to_base64(raw.compress(FileAccess.COMPRESSION_DEFLATE))})
 			o["walls"] = ws
 		rooms_out[str(id)] = o
 	var out := {
-		"version": 2, "money": money, "keys": keys, "paint": paint, "levels": levels,
+		"version": 3, "money": money, "keys": keys, "paint": paint, "levels": levels,
 		"tools_owned": tools_owned, "tool_levels": tool_levels, "current_tool": current_tool,
-		"height_level": height_level, "transport_level": transport_level, "colors_owned": colors_owned,
+		"height_level": height_level, "transport_level": transport_level,
 		"current_color": current_color, "bombs": bombs, "bombs_bought": bombs_bought,
 		"floors_unlocked": floors_unlocked, "rooms": rooms_out, "rooms_opened": rooms_opened,
 		"painted_px": painted_px, "walls_done": walls_done, "rooms_done": rooms_done, "floors_done": floors_done,
@@ -766,7 +812,7 @@ func load_game() -> bool:
 	if f == null:
 		return false
 	var parsed = JSON.parse_string(f.get_as_text())
-	if typeof(parsed) != TYPE_DICTIONARY or int(parsed.get("version", 0)) != 2:
+	if typeof(parsed) != TYPE_DICTIONARY or not (int(parsed.get("version", 0)) in [2, 3]):
 		return false
 	reset_state()
 	var s: Dictionary = parsed
@@ -785,10 +831,8 @@ func load_game() -> bool:
 	current_tool = int(s.get("current_tool", 0))
 	height_level = int(s.get("height_level", 0))
 	transport_level = int(s.get("transport_level", 0))
-	var co: Array = s.get("colors_owned", [])
-	for i in mini(co.size(), colors_owned.size()):
-		colors_owned[i] = bool(co[i])
-	current_color = int(s.get("current_color", 1))
+	current_color = clampi(int(s.get("current_color", 1)), 0, Balance.palette_size() - 1)
+	var old_masks := int(s.get("version", 0)) < 3
 	bombs = int(s.get("bombs", 0))
 	bombs_bought = int(s.get("bombs_bought", 0))
 	floors_unlocked = int(s.get("floors_unlocked", 1))
@@ -818,10 +862,31 @@ func load_game() -> bool:
 			for w in o.get("walls", []):
 				var comp := Marshalls.base64_to_raw(w.data)
 				var raw := comp.decompress(int(w.size), FileAccess.COMPRESSION_DEFLATE)
-				d.walls.append({"px": int(w.px), "color": int(w.color), "scan": int(w.get("scan", 0)), "done": bool(w.done), "data": raw})
+				var done := bool(w.done)
+				var wc := int(w.color)
+				if old_masks:
+					raw = _migrate_mask(id, d.walls.size(), raw, wc)
+				d.walls.append({"px": int(w.px), "color": wc, "scan": int(w.get("scan", 0)), "done": done, "paid": bool(w.get("paid", done)), "data": raw})
 		rooms[id] = d
 	_rebuild_progress_image()
 	return true
+
+
+func _migrate_mask(id: int, wi: int, raw: PackedByteArray, wc: int) -> PackedByteArray:
+	var walls_def := BuildingLayout.walls(id)
+	if wi >= walls_def.size():
+		return raw
+	var wd: Dictionary = walls_def[wi]
+	var v := maxi(wc, 0) + 1
+	for k in raw.size():
+		if raw[k] == 255:
+			raw[k] = v
+	var hp: Rect2i = wd.hole_px
+	var pw: int = wd.pw
+	for y in range(hp.position.y, hp.end.y):
+		for x in range(hp.position.x, hp.end.x):
+			raw[y * pw + x] = 255
+	return raw
 
 
 func delete_save() -> void:

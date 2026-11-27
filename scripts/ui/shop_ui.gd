@@ -217,14 +217,11 @@ func _build_paint_shop() -> void:
 	_upgrade_row("rendement", "%s cm²/L → %s cm²/L" % [Game.fmt_int(Balance.CM2_PER_LITER * Game.rendement()), Game.fmt_int(Balance.CM2_PER_LITER * (1.0 + 0.35 * (Game.level("rendement") + 1)))])
 	_upgrade_row("remise", "%s/L → %s/L" % [_price(Game.paint_price()), _price(Balance.PAINT_PRICE_PER_LITER * (1.0 - 0.07 * (Game.level("remise") + 1)))])
 
-	_section("Couleurs")
-	for i in Balance.COLORS.size():
+	_section("Nuancier")
+	for i in Balance.NUANCIER:
 		var c: Dictionary = Balance.COLORS[i]
-		if Game.colors_owned[i]:
-			var cur := i == Game.current_color
-			_row(c.name, "Chaque mur garde la couleur de ton premier coup de rouleau.", "", "En main" if cur else "Choisir", 0.0, func() -> void: Game.buy_color(i), not cur, c.color)
-		else:
-			_row(c.name, "Nouvelle teinte.", "", _price(c.price), c.price, func() -> void: Game.buy_color(i), true, c.color)
+		var cur := i == Game.current_color
+		_row(c.name, "Gratuit : on teinte ta peinture blanche sur place. Pièces vendues : prends la pastille sur la fiche de la porte.", "", "En main" if cur else "Choisir", 0.0, Game.set_color.bind(i), not cur, c.color)
 
 	if Game.tools_owned[3]:
 		_section("Spécial")

@@ -14,6 +14,9 @@ var cam: Camera3D
 var view: Node3D
 var tools_nodes: Array[Node3D] = []
 var tip_mats: Array[StandardMaterial3D] = []
+var pot_view: Node3D
+var pot_levels: Array[Node3D] = []
+var pots: Array[Node3D] = []
 var flashlight: SpotLight3D
 var particles: CPUParticles3D
 var pitch := 0.0
@@ -68,6 +71,7 @@ func _ready() -> void:
 	view.position = Vector3(0.32, -0.3, -0.55)
 	cam.add_child(view)
 	_build_tools()
+	_build_pots()
 	particles = CPUParticles3D.new()
 	particles.top_level = true
 	particles.amount = 40
@@ -92,6 +96,8 @@ func _ready() -> void:
 	particles.mesh = sm
 	add_child(particles)
 	Game.tool_changed.connect(_refresh_tool)
+	Game.paint_changed.connect(_refresh_pots)
+	Game.stats_changed.connect(_refresh_pots)
 	_refresh_tool()
 
 
@@ -129,6 +135,43 @@ func _build_tools() -> void:
 				gun.scale = Vector3.ONE * 1.5
 		tools_nodes.append(t)
 
+
+
+func _build_pots() -> void:
+	pot_view = Node3D.new()
+	pot_view.position = Vector3(-0.33, -0.39, -0.6)
+	cam.add_child(pot_view)
+	var pm := StandardMaterial3D.new()
+	pm.roughness = 0.22
+	tip_mats.append(pm)
+	for k in 2:
+		var holder := Node3D.new()
+		pot_view.add_child(holder)
+		var pot := _model(holder, "res://models/pot.glb", pm)
+		pot.scale = Vector3.ONE * 1.0
+		holder.position = Vector3(-0.115 * k, -0.015 * k, 0.03 * k)
+		holder.rotation = Vector3(0.55, 0.3 - 0.2 * k, 0.08)
+		pots.append(holder)
+		var lv := pot.find_child("PaintLevel", true, false) as Node3D
+		pot_levels.append(lv)
+	_refresh_pots()
+
+
+func _refresh_pots() -> void:
+	if pots.is_empty():
+		return
+	var two := Game.transport_level >= 1
+	pots[1].visible = two
+	var per := Game.capacity() / (2.0 if two else 1.0)
+	var left := Game.paint
+	for k in pots.size():
+		var amount := clampf(left, 0.0, per)
+		left -= amount
+		var lv := pot_levels[k]
+		if lv:
+			var t := amount / maxf(per, 0.001)
+			lv.visible = t > 0.01
+			lv.position.y = lerpf(0.012, 0.108, t)
 
 func _model(parent: Node3D, path: String, paint_mat: Material) -> Node3D:
 	var scene: PackedScene = load(path)
@@ -373,5 +416,7 @@ func _update_view(delta: float) -> void:
 	target.x -= _sway.x
 	target.y += _sway.y + sin(_bob * 2.0) * 0.012
 	view.position = view.position.lerp(target, clampf(delta * 10.0, 0.0, 1.0))
+	var pot_target := Vector3(-0.33 - _sway.x * 0.5, -0.39 + _sway.y * 0.5 + sin(_bob * 2.0 + 0.8) * 0.014 - (0.05 if painting else 0.0), -0.6)
+	pot_view.position = pot_view.position.lerp(pot_target, clampf(delta * 8.0, 0.0, 1.0))
 	view.rotation = view.rotation.lerp(Vector3(0.15 if painting else 0.0, 0.0, sin(_stroke) * 0.1 if painting else 0.0), clampf(delta * 8.0, 0.0, 1.0))
 	cam.fov = lerpf(cam.fov, float(Game.settings.fov) + (6.0 if Input.is_action_pressed("sprint") and velocity.length() > 5.0 else 0.0), delta * 6.0)

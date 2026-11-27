@@ -253,12 +253,50 @@ func _run_smoke() -> void:
 		u += 0.1
 	_check(Game.walls_done == 1 and Game.money > m0, "pan terminé payé %s (%s m²)" % [Game.fmt_money(Game.money - m0), Game.fmt_num(Game.wall_area_m2(0, small), 2)])
 	Game.earn(5000000.0)
+	Game.paint = Game.capacity()
+	Game.set_color(4)
+	var m1 := Game.money
+	u = 0.0
+	while u <= wd.w + 0.05:
+		var v := 0.0
+		while v <= wd.h + 0.05:
+			r0.paint_disc(small, u, v, 0.12, Game.max_paintable_px(), false)
+			v += 0.1
+		u += 0.1
+	var w0: Dictionary = Game.rooms[0].walls[small]
+	_check(w0.done and int(w0.color) == 4 and Game.walls_done == 1 and Game.money == m1, "repeint dans une autre couleur, sans double paie")
+	var sold := BuildingLayout.room_id(2, 0)
+	var order := Orders.get_order(sold)
+	_check(not order.is_empty() and Orders.get_order(BuildingLayout.room_id(1, 0)).is_empty(), "fiche d'acheteur (%s)" % order.get("buyer", "?"))
+	Game.keys += 1
+	Game.open_room(sold)
+	var want := Orders.wanted(sold, 0)
+	var wrong := 0 if want != 0 else 1
+	var m2 := Game.money
+	var wd0 := Game.walls_done
+	Game._complete_wall(sold, 0, wrong)
+	_check(Game.money == m2 and Game.walls_done == wd0 and not Game.wall_ok(sold, 0), "mauvaise couleur : pas payé")
+	Game._complete_wall(sold, 0, want)
+	_check(Game.money > m2 and Game.walls_done == wd0 + 1 and Game.wall_ok(sold, 0), "bonne couleur : payé")
+	Game.force_complete_room(sold, 0)
+	var ok_cols := Game.room_state(sold) == 2
+	var cols := Game.room_colors(sold)
+	for i in cols.size():
+		if int(cols[i]) != Orders.wanted(sold, i):
+			ok_cols = false
+	_check(ok_cols, "pièce vendue terminée aux couleurs de la fiche")
+	var ans := 0
+	for fl in range(80, 91):
+		for i in 4:
+			if Orders.wanted(BuildingLayout.room_id(fl, i), 0) == Balance.ANSELME:
+				ans += 1
+	_check(ans >= 1, "commandes en bleu Anselme (%d)" % ans)
 	Game.buy_upgrade("vitesse")
 	Game.buy_tool(1)
 	Game.buy_tool_level(1)
 	Game.buy_height()
 	Game.buy_transport()
-	Game.buy_color(2)
+	Game.set_color(2)
 	Game.buy_bomb()
 	Game.buy_key()
 	Game.buy_key()
@@ -284,7 +322,7 @@ func _run_smoke() -> void:
 	for i in range(1, 4):
 		_use_all(world.get_room(i))
 	Game.force_complete_room(0, 2)
-	_check(Game.room_state(0) == 2 and Game.rooms_done == 1, "pièce terminée")
+	_check(Game.room_state(0) == 2 and Game.rooms_done == 2, "pièce terminée")
 	Game.current_room_id = 3
 	world.player.global_position = world.get_room(3).center + Vector3(0, 0.05, 0)
 	await world.place_bomb()
@@ -334,6 +372,55 @@ func _run_shot() -> void:
 	Game.intro_done = true
 	if _shot == "smoke":
 		await _run_smoke()
+		return
+	if _shot == "sold" or _shot == "fiche":
+		var rid := BuildingLayout.room_id(2, 0)
+		Game.floors_unlocked = 2
+		Game.transport_level = 1
+		Game.paint = 1.3
+		Game.tools_owned[2] = true
+		Game.current_tool = 2
+		_start_playing()
+		world.jump_to(2)
+		Game.keys = 1
+		Game.open_room(rid)
+		await _wait(5)
+		var room := world.get_room(rid)
+		var sides := BuildingLayout.side_walls_by_length(rid)
+		var wi: int = sides[0]
+		var want := Orders.wanted(rid, wi)
+		Game.current_color = 5
+		for k in 34:
+			for j in 16:
+				room.paint_disc(wi, 0.3 + k * 0.05, 0.3 + j * 0.1, 0.09, 100000, false)
+		Game.current_color = want
+		for k in 22:
+			for j in 12:
+				room.paint_disc(wi, 1.2 + k * 0.05, 0.9 + j * 0.1, 0.09, 100000, false)
+		Game.paint = 1.3
+		Game.paint_changed.emit()
+		Game.tool_changed.emit()
+		var wd: Dictionary
+		var pos: Vector3
+		var n: Vector3
+		if _shot == "fiche":
+			var ci := BuildingLayout.wall_index(rid, "corridor")
+			wd = room.walls_def[ci]
+			var hole: Rect2 = wd.hole
+			var uf: float = hole.end.x + 0.34 if hole.end.x + 0.6 < float(wd.w) else hole.position.x - 0.34
+			n = wd.normal
+			pos = wd.origin + wd.u * (uf - 0.15) + n * 0.75
+		else:
+			wd = room.walls_def[wi]
+			n = wd.normal
+			pos = wd.origin + wd.u * 1.5 + n * 2.1
+		pos.y = BuildingLayout.floor_y(2) + 0.05
+		world.player.teleport(pos, rad_to_deg(atan2(n.x, n.z)), -14.0 if _shot == "fiche" else -4.0)
+		Game.current_room_id = rid
+		await _wait(90)
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(_shot_out)
+		get_tree().quit()
 		return
 	if _shot.begins_with("plan"):
 		var parts := _shot.substr(4).split("_")
@@ -388,8 +475,6 @@ func _run_shot() -> void:
 			Game.tool_levels[2] = 3
 			Game.transport_level = 2
 			Game.paint = 7.4
-			Game.colors_owned[2] = true
-			Game.colors_owned[3] = true
 			Game.current_color = 3
 			Game.floors_unlocked = 6
 			for f in range(1, 4):

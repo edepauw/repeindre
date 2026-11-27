@@ -255,7 +255,7 @@ func _process(delta: float) -> void:
 	var t := Game.tool_data()
 	tool_lbl.text = "%s · %s cm" % [t.name, Game.fmt_num(Game.tool_width_cm(), 1)]
 	color_swatch.color = Game.color(Game.current_color)
-	color_lbl.text = "%s   [C] couleur   [1-6] outil" % Balance.COLORS[Game.current_color].name
+	color_lbl.text = "%s   [X/C] nuancier   [1-6] outil" % Balance.palette_name(Game.current_color)
 	paint_lbl.text = "Peinture  %s / %s L" % [Game.fmt_num(Game.paint, 1), Game.fmt_num(Game.capacity(), 0)]
 	paint_bar.value = Game.paint / Game.capacity()
 	var low := Game.paint < Game.capacity() * 0.15
@@ -273,6 +273,12 @@ func _process(delta: float) -> void:
 		var st := Game.room_state(rid)
 		var pct := int(floor(Game.room_painted_ratio(rid) * 100.0))
 		room_lbl.text = "%s · %s   %s" % [r.label, r.name, "TERMINÉE" if st == 2 else ("%d %%" % pct)]
+		var o := Orders.get_order(rid)
+		if not o.is_empty() and st != 2:
+			var want := "%s" % Balance.palette_name(int(o.main))
+			if int(o.accent) >= 0:
+				want += " + accent %s" % Balance.palette_name(int(o.accent))
+			room_lbl.text += "\nVendu à %s : %s" % [o.buyer, want]
 	else:
 		room_lbl.text = ("Étage %d" % Game.player_floor) if Game.player_floor > 0 else ""
 	objective_lbl.text = objective()
@@ -328,13 +334,27 @@ func _draw_crosshair() -> void:
 		var rid := player.aim_room
 		var wi := player.aim_wall
 		var info := ""
-		if Game.room_state(rid) == 2 or (Game.rooms.has(rid) and Game.rooms[rid].walls.size() > wi and Game.rooms[rid].walls[wi].done):
+		var want := Orders.wanted(rid, wi)
+		var has_w: bool = Game.rooms.has(rid) and Game.rooms[rid].walls.size() > wi
+		if want >= 0 and Game.room_state(rid) == 1:
+			var good := want == Game.current_color
+			var line := "Voulu ici : %s" % Balance.palette_name(want)
+			if has_w and Game.rooms[rid].walls[wi].done and not Game.wall_ok(rid, wi):
+				line = "Mauvaise couleur ! Voulu : %s" % Balance.palette_name(want)
+			var lc := UiTheme.GOOD if good else UiTheme.BAD
+			crosshair.draw_rect(Rect2(c + Vector2(-150, 74), Vector2(14, 14)), Game.color(want))
+			crosshair.draw_string(UiTheme.display_font(), c + Vector2(-131, 89), line, HORIZONTAL_ALIGNMENT_LEFT, 300, 18, Color(0, 0, 0, 0.55))
+			crosshair.draw_string(UiTheme.display_font(), c + Vector2(-132, 87), line, HORIZONTAL_ALIGNMENT_LEFT, 300, 18, lc)
+		if Game.wall_ok(rid, wi):
 			info = "Pan terminé"
+		elif has_w and Game.rooms[rid].walls[wi].done:
+			info = "À repeindre"
 		else:
 			var wd: Dictionary = BuildingLayout.walls(rid)[wi]
 			var pct := 0
 			if Game.rooms.has(rid) and Game.rooms[rid].walls.size() > wi:
-				pct = int(floor(float(Game.rooms[rid].walls[wi].px) / float(maxi(int(wd.paintable), 1)) * 100.0))
+				var wdata: PackedByteArray = Game.rooms[rid].walls[wi].data
+				pct = int(floor(float(wdata.count(Game.current_color + 1)) / float(maxi(int(wd.paintable), 1)) * 100.0))
 			info = "%s m²  ·  %s  ·  %d %%" % [Game.fmt_num(Game.wall_area_m2(rid, wi), 1), Game.fmt_money(Game.wall_value(rid, wi)), pct]
 		crosshair.draw_string(UiTheme.display_font(), c + Vector2(-160, 64), info, HORIZONTAL_ALIGNMENT_CENTER, 320, 20, Color(0, 0, 0, 0.55))
 		crosshair.draw_string(UiTheme.display_font(), c + Vector2(-161, 62), info, HORIZONTAL_ALIGNMENT_CENTER, 320, 20, UiTheme.GOLD if info != "Pan terminé" else UiTheme.GOOD)

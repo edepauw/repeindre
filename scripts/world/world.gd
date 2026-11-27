@@ -403,10 +403,12 @@ func _ghost_paint(room: PaintRoom, wi: int, u: float, v: float) -> void:
 		return
 	var data: PackedByteArray = w.data
 	var s := 100.0 / Balance.PX_CM
-	var c := room._stamp(data, wd.pw, wd.ph, u * s, v * s, 0.32 * s, 1000000)
+	var want := Orders.wanted(room.id, wi)
+	var col: int = want if want >= 0 else (int(w.color) if int(w.color) >= 0 else Game.current_color)
+	var c := room._stamp(data, wd.pw, wd.ph, u * s, v * s, 0.32 * s, 1000000, col + 1)
 	w.data = data
 	Game.mask_dirty.emit(room.id, wi)
-	Game.register_paint(room.id, wi, c, false, int(w.color) if int(w.color) >= 0 else Game.current_color, false)
+	Game.register_paint(room.id, wi, c.x, c.y, false, col)
 	var mat := ShaderMaterial.new()
 	mat.shader = Geo.shader("res://shaders/decal.gdshader")
 	mat.set_shader_parameter("tint", Balance.OLD_PAINTER_BLUE)

@@ -21,6 +21,7 @@ var is_dark := false
 var apprentice: Node3D
 var _apprentice_check := 0.0
 var _black_tex: ImageTexture
+var accent_sticker: Node3D
 
 
 func setup(room_id: int) -> void:
@@ -33,6 +34,7 @@ func setup(room_id: int) -> void:
 	_build_walls()
 	_build_window()
 	_build_door()
+	_build_order()
 	_build_light()
 	_build_trigger()
 	_build_furniture()
@@ -55,6 +57,7 @@ func _build_walls() -> void:
 		m.set_shader_parameter("seed", BuildingLayout.hash01(id, i + 11) * 10.0)
 		m.set_shader_parameter("wall_size", Vector2(wd.w, wd.h))
 		m.set_shader_parameter("mask", _black_tex)
+		m.set_shader_parameter("palette", Game.palette_texture)
 		var holes := []
 		var hole: Rect2 = wd.hole
 		if hole.size.x > 0.0:
@@ -430,6 +433,9 @@ func _update_label() -> void:
 	var st := Game.room_state(id)
 	var statuses := ["FERMÉ À CLÉ", "EN COURS · %d %%" % int(Game.room_painted_ratio(id) * 100.0), "TERMINÉE"]
 	var status: String = statuses[st]
+	var o := Orders.get_order(id)
+	if not o.is_empty():
+		status = "VENDU à %s · %s" % [o.buyer, status]
 	door_label.text = "%s · %s\n%s" % [def.label, def.name, status]
 	door_label.modulate = [Color(1.0, 0.55, 0.45), Color(1.0, 0.85, 0.5), Color(0.6, 1.0, 0.65)][st]
 
@@ -461,38 +467,41 @@ func paint_disc(wi: int, u: float, v: float, radius: float, max_px: int, soft: b
 	if Game.room_state(id) != 1 or max_px <= 0:
 		return 0
 	var w: Dictionary = Game.rooms[id].walls[wi]
-	if w.done:
+	var col := Game.current_color
+	if w.done and int(w.color) == col:
 		return 0
+	var val := col + 1
 	var wd: Dictionary = walls_def[wi]
 	var pw: int = wd.pw
 	var ph: int = wd.ph
 	var data: PackedByteArray = w.data
 	var s := 100.0 / Balance.PX_CM
-	var count := _stamp(data, pw, ph, u * s - 0.5, v * s - 0.5, radius * s, max_px)
+	var res := _stamp(data, pw, ph, u * s - 0.5, v * s - 0.5, radius * s, max_px, val)
 	if soft:
 		for k in 5:
 			var a := randf() * TAU
 			var dd := randf_range(0.8, 1.35) * radius * s
-			count += _stamp(data, pw, ph, u * s - 0.5 + cos(a) * dd, v * s - 0.5 + sin(a) * dd, radius * s * randf_range(0.1, 0.25), max_px - count)
+			res += _stamp(data, pw, ph, u * s - 0.5 + cos(a) * dd, v * s - 0.5 + sin(a) * dd, radius * s * randf_range(0.1, 0.25), max_px - res.x - res.y, val)
+	var count := res.x + res.y
 	if count > 0:
 		w.data = data
-		if int(w.color) < 0:
-			w.color = Game.current_color
-			wall_mats[wi].set_shader_parameter("paint_color", Game.color(Game.current_color))
+		if w.done:
+			wall_mats[wi].set_shader_parameter("full", 0.0)
+		wall_mats[wi].set_shader_parameter("paint_color", Game.color(col))
 		dirty[wi] = true
 		wet[wi] = 1.0
-		Game.register_paint(id, wi, count, true, Game.current_color)
+		Game.register_paint(id, wi, res.x, res.y, true, col)
 	return count
 
 
-func _stamp(data: PackedByteArray, pw: int, ph: int, cx: float, cy: float, r: float, max_px: int) -> int:
+func _stamp(data: PackedByteArray, pw: int, ph: int, cx: float, cy: float, r: float, max_px: int, val: int) -> Vector2i:
+	var res := Vector2i.ZERO
 	if max_px <= 0:
-		return 0
+		return res
 	r = maxf(r, 0.75)
 	var y0 := maxi(0, int(floor(cy - r)))
 	var y1 := mini(ph - 1, int(ceil(cy + r)))
 	var r2 := r * r
-	var count := 0
 	for y in range(y0, y1 + 1):
 		var dy := float(y) - cy
 		var rem := r2 - dy * dy
@@ -503,15 +512,22 @@ func _stamp(data: PackedByteArray, pw: int, ph: int, cx: float, cy: float, r: fl
 		var xb := mini(pw - 1, int(floor(cx + half)))
 		var row := y * pw
 		for x in range(xa, xb + 1):
-			if data[row + x] == 0:
-				data[row + x] = 255
-				count += 1
-				if count >= max_px:
-					return count
-	return count
+			var cur := data[row + x]
+			if cur != val and cur != 255:
+				data[row + x] = val
+				if cur == 0:
+					res.x += 1
+				else:
+					res.y += 1
+				if res.x + res.y >= max_px:
+					return res
+	return res
 
 
 func wall_color(wi: int) -> Color:
+	var want := Orders.wanted(id, wi)
+	if want >= 0:
+		return Game.color(want)
 	var colors := Game.room_colors(id)
 	var ci: int = colors[wi] if wi < colors.size() else -1
 	return Game.color(ci if ci >= 0 else Game.current_color)
@@ -555,9 +571,11 @@ func _on_mask_dirty(rid: int, wi: int) -> void:
 		dirty[wi] = true
 		wet[wi] = maxf(wet[wi], 0.6)
 		if Game.room_state(id) == 1:
-			var c: int = Game.rooms[id].walls[wi].color
-			if c >= 0:
-				wall_mats[wi].set_shader_parameter("paint_color", Game.color(c))
+			var w: Dictionary = Game.rooms[id].walls[wi]
+			if not w.done:
+				wall_mats[wi].set_shader_parameter("full", 0.0)
+			if int(w.color) >= 0:
+				wall_mats[wi].set_shader_parameter("paint_color", Game.color(int(w.color)))
 
 
 func _on_wall_completed(rid: int, wi: int) -> void:
@@ -570,7 +588,9 @@ func _on_wall_completed(rid: int, wi: int) -> void:
 	var tw := create_tween()
 	tw.tween_method(func(v: float) -> void: m.set_shader_parameter("full", v), 0.0, 1.0, 0.6)
 	wet[wi] = 1.0
-	Sfx.play("sparkle", 1.0, -4.0)
+	if Game.room_state(id) == 2 or Orders.accepts(id, wi, int(Game.room_colors(id)[wi])):
+		Sfx.play("sparkle", 1.0, -4.0)
+	_update_sticker()
 
 
 func _on_room_completed(rid: int) -> void:
@@ -638,3 +658,119 @@ func bomb_fill() -> void:
 		m.set_shader_parameter("paint_color", wall_color(i))
 		tw.tween_method(func(v: float) -> void: m.set_shader_parameter("full", v), 0.0, 1.0, 0.9).set_delay(i * 0.08)
 	tw.chain().tween_callback(func() -> void: Game.force_complete_room(id, Game.current_color))
+
+
+func _build_order() -> void:
+	var o := Orders.get_order(id)
+	if o.is_empty():
+		return
+	var ci := BuildingLayout.wall_index(id, "corridor")
+	var wd: Dictionary = walls_def[ci]
+	var hole: Rect2 = wd.hole
+	var u: Vector3 = wd.u
+	var n: Vector3 = wd.normal
+	var uf: float = hole.end.x + 0.34 if hole.end.x + 0.6 < float(wd.w) else hole.position.x - 0.34
+	var base: Vector3 = wd.origin + u * uf + Vector3.UP * 1.4
+	var outside := Node3D.new()
+	add_child(outside)
+	outside.transform = Transform3D(Basis(-u, Vector3.UP, -n), base - n * (BuildingLayout.WALL_GAP + 0.006))
+	_build_sheet(outside, o)
+	var inside := Node3D.new()
+	add_child(inside)
+	inside.transform = Transform3D(Basis(u, Vector3.UP, n), base + n * 0.006)
+	_build_sheet(inside, o)
+	var aw := int(o.accent_wall)
+	if aw >= 0:
+		var awd: Dictionary = walls_def[aw]
+		accent_sticker = Node3D.new()
+		add_child(accent_sticker)
+		accent_sticker.transform = Transform3D(wall_basis(aw), wall_point(aw, float(awd.w) * 0.5, 1.5, 0.006))
+		var tape := Geo.std(Color(0.93, 0.86, 0.55), 0.9)
+		Geo.box(accent_sticker, Vector3(0.22, 0.035, 0.002), Vector3.ZERO, tape, false, Vector3(0, 0, 0.7))
+		Geo.box(accent_sticker, Vector3(0.22, 0.035, 0.002), Vector3.ZERO, tape, false, Vector3(0, 0, -0.7))
+		_swatch(accent_sticker, int(o.accent), Vector3(0, 0, 0.004), 0.09)
+		var lb := Geo.label(accent_sticker, "accent", Vector3(0, -0.11, 0.004), 22, Color(0.2, 0.17, 0.12), 0.0, 0)
+		lb.pixel_size = 0.0016
+	if int(o.main) == Balance.ANSELME:
+		_build_blue_puddle()
+	_update_sticker()
+
+
+func _build_sheet(node: Node3D, o: Dictionary) -> void:
+	var paper := Geo.std(Color(0.97, 0.96, 0.92), 0.95)
+	Geo.box(node, Vector3(0.25, 0.33, 0.003), Vector3.ZERO, paper)
+	Geo.box(node, Vector3(0.09, 0.03, 0.002), Vector3(0, 0.16, 0.003), Geo.std(Color(0.93, 0.86, 0.55), 0.9), false, Vector3(0, 0, 0.12))
+	var ink := Color(0.16, 0.14, 0.12)
+	var title := Geo.label(node, "VENDU", Vector3(0, 0.132, 0.004), 30, Color(0.7, 0.16, 0.12), 0.0, 0)
+	title.pixel_size = 0.0014
+	var who := Geo.label(node, String(o.buyer), Vector3(0, 0.092, 0.004), 22, ink, 0.0, 0)
+	who.pixel_size = 0.0012
+	var rows := [["Murs", int(o.main)]]
+	if int(o.accent) >= 0:
+		rows.append(["Pan d'accent", int(o.accent)])
+	for k in rows.size():
+		var y := 0.03 - k * 0.095
+		var cidx: int = rows[k][1]
+		var t := Geo.label(node, "%s\n%s" % [rows[k][0], Balance.palette_name(cidx)], Vector3(0.04, y, 0.004), 20, ink, 0.0, 0)
+		t.pixel_size = 0.0012
+		if cidx == Balance.ANSELME:
+			var q := Geo.label(node, "?", Vector3(-0.07, y, 0.005), 60, Balance.OLD_PAINTER_BLUE, 0.0, 0)
+			q.pixel_size = 0.0016
+			var note := Geo.label(node, "« Le même bleu que\nles traces de pas. »", Vector3(0, -0.13, 0.004), 20, ink, 0.0, 0)
+			note.pixel_size = 0.0012
+		else:
+			Geo.box(node, Vector3(0.066, 0.066, 0.003), Vector3(-0.07, y, 0.003), Geo.std(Color(0.25, 0.22, 0.2), 0.8))
+			_swatch(node, cidx, Vector3(-0.07, y, 0.004), 0.058)
+	var foot := Geo.label(node, "Une couche suffit. Merci !", Vector3(0, -0.15, 0.004), 18, Color(0.4, 0.37, 0.33), 0.0, 0)
+	foot.pixel_size = 0.0011
+	if int(o.main) == Balance.ANSELME:
+		foot.visible = false
+
+
+func _swatch(node: Node3D, cidx: int, pos: Vector3, size: float) -> void:
+	var m := Geo.std(Game.color(cidx), 0.35)
+	Geo.box(node, Vector3(size, size, 0.004), pos, m)
+	var prompt := func() -> String:
+		if Game.current_color == cidx:
+			return "Ton pot est déjà en %s" % Balance.palette_name(cidx).to_lower()
+		return "Tremper ton outil dans la pastille : %s" % Balance.palette_name(cidx)
+	var use := func() -> void:
+		Game.set_color(cidx)
+	Interactable.make(node, Vector3(size + 0.04, size + 0.04, 0.08), pos, prompt, use)
+
+
+func _build_blue_puddle() -> void:
+	var sides := BuildingLayout.side_walls_by_length(id)
+	var wi: int = sides[sides.size() - 1] if not sides.is_empty() else 0
+	var wd: Dictionary = walls_def[wi]
+	var spot := wall_point(wi, float(wd.w) * 0.5, 0.0, 0.45)
+	var blue := Geo.std(Balance.OLD_PAINTER_BLUE, 0.15, 0.0, Balance.OLD_PAINTER_BLUE, 0.25)
+	var puddle := Geo.cyl(self, 0.2, 0.006, spot + Vector3(0, 0.004, 0), blue)
+	puddle.scale = Vector3(1.3, 1.0, 0.8)
+	Geo.cyl(self, 0.06, 0.006, spot + wd.u * 0.28 + Vector3(0, 0.004, 0.05), blue)
+	var door_wd: Dictionary = walls_def[BuildingLayout.wall_index(id, "corridor")]
+	var door_pt: Vector3 = door_wd.origin + door_wd.u * (door_wd.hole.position.x + door_wd.hole.size.x * 0.5) + door_wd.normal * 0.5
+	var steps := int(spot.distance_to(door_pt) / 0.42)
+	var dir := (spot - door_pt).normalized()
+	dir.y = 0.0
+	for k in steps:
+		var p := door_pt + dir * (k * 0.42) + Vector3(-dir.z, 0, dir.x) * (0.08 if k % 2 == 0 else -0.08)
+		var fp := Geo.box(self, Vector3(0.09, 0.003, 0.24), Vector3(p.x, center.y + 0.004, p.z), blue)
+		fp.rotation.y = atan2(dir.x, dir.z)
+	var prompt := func() -> String:
+		if Game.current_color == Balance.ANSELME:
+			return ""
+		return "Tremper ton outil dans le bleu"
+	var use := func() -> void:
+		Game.set_color(Balance.ANSELME)
+		if not Game.events.get("anselme_blue", false):
+			Game.events["anselme_blue"] = true
+			Game.say.emit("Toi", "Ce bleu… c'est le même que les traces. Quelqu'un l'a renversé exprès.")
+	Interactable.make(self, Vector3(0.6, 0.3, 0.6), spot + Vector3(0, 0.1, 0), prompt, use)
+
+
+func _update_sticker() -> void:
+	if accent_sticker == null:
+		return
+	var aw := int(Orders.get_order(id).accent_wall)
+	accent_sticker.visible = not Game.wall_ok(id, aw)
